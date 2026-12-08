@@ -15,3 +15,8 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/pytest
 ```
+
+## Engine benchmark (no HTTP, no DB)
+```bash
+.venv/bin/python -m harness.bench_engine --rules 200 --carts 2000
+```
