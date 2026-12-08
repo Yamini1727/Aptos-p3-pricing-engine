@@ -25,6 +25,9 @@ done
 echo "== engine benchmark (500 rules, 30-line carts)"
 $PY -m harness.bench_engine | tee "$OUT/bench.txt"
 
+echo "== greedy regret (2,000 carts)"
+$PY -m harness.regret --out "$OUT/regret.json" >/dev/null
+
 echo "== steady load: 200 req/s, publish a new version halfway"
 $PY -m harness.load --rate 200 --duration "$DURATION" --publish-at "$(( DURATION / 2 ))" \
   --out "$OUT/steady.json" >/dev/null

@@ -1,6 +1,7 @@
 """Deliberately greedy pricer, kept only as a foil for the engine.
 
-Rules are taken in (-priority, id) order; each grabs whatever unused units it
+Rules are taken in (-priority, id) order (or, with order="saving", biggest
+stand-alone saving on this cart first); each grabs whatever unused units it
 can (multi-unit rules as many times as they fit), then the first eligible order
 rule applies. No backtracking, so it can lock in a worse combination.
 Customer conditions and time windows are not modelled.
@@ -25,13 +26,37 @@ def _take(units, used, match, qty, exclude=()):
     return hits[:qty] if len(hits) >= qty else None
 
 
-def greedy_total(ruleset: dict, cart: dict) -> int:
+def _touches(rule: dict, cart: dict) -> bool:
+    b = rule["benefit"]
+    if b["type"].startswith("order_"):
+        return True
+    matches = (
+        [b["match"]]
+        if "match" in b
+        else [b["buy"]["match"], b["get"]["match"]]
+        if "buy" in b
+        else [item["match"] for item in b["items"]]
+    )
+    return any(_matches(m, line) for m in matches for line in cart["lines"])
+
+
+def _order(ruleset: dict, cart: dict, order: str) -> list[dict]:
+    rules = sorted(ruleset["rules"], key=lambda r: (-r.get("priority", 0), r["id"]))
+    if order == "priority":
+        return rules
+    rules = [r for r in rules if _touches(r, cart)]
+    alone = {r["id"]: greedy_total({"rules": [r]}, cart) for r in rules}
+    return sorted(rules, key=lambda r: (alone[r["id"]], -r.get("priority", 0), r["id"]))
+
+
+def greedy_total(ruleset: dict, cart: dict, order: str = "priority") -> int:
     units = [line for line in cart["lines"] for _ in range(line["qty"])]
     subtotal = sum(u["unit_price"] for u in units)
     used = [False] * len(units)
     used_groups = set()
     saving = 0
-    for rule in sorted(ruleset["rules"], key=lambda r: (-r.get("priority", 0), r["id"])):
+    ordered = _order(ruleset, cart, order)
+    for rule in ordered:
         group, b = rule.get("exclusivity_group"), rule["benefit"]
         if group in used_groups or subtotal < rule.get("conditions", {}).get("min_subtotal", 0):
             continue
@@ -74,7 +99,7 @@ def greedy_total(ruleset: dict, cart: dict) -> int:
             used_groups.add(group)
         saving += rule_saving
     net = subtotal - saving
-    for rule in sorted(ruleset["rules"], key=lambda r: (-r.get("priority", 0), r["id"])):
+    for rule in ordered:
         b = rule["benefit"]
         eligible = subtotal >= rule.get("conditions", {}).get("min_subtotal", 0)
         if b["type"].startswith("order_") and eligible and rule.get("exclusivity_group") not in used_groups:

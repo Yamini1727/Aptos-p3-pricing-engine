@@ -17,6 +17,8 @@ def main() -> None:
     steady = json.loads((OUT / "steady.json").read_text())
     chaos = json.loads((OUT / "chaos.json").read_text())
     inv = json.loads((OUT / "invariants.json").read_text())
+    regret = json.loads((OUT / "regret.json").read_text())
+    strong, naive = regret["best_first"], regret["priority"]
     bench = (OUT / "bench.txt").read_text()
     inv_ok = all(c["failures"] == 0 for c in inv)
     truncated = int(re.search(r"search_truncated=(\d+)", bench).group(1))
@@ -60,6 +62,13 @@ def main() -> None:
         ),
         (
             "Engine",
+            f"Never worse than greedy on {regret['carts']} realistic carts",
+            strong["cheaper_than_engine"] == naive["cheaper_than_engine"] == 0,
+            f"best-first greedy overcharges {strong['overcharged_carts_pct']}% of carts, "
+            f"avg {strong['avg_overcharge_pct']}%, worst {strong['worst_overcharge_pct']}%",
+        ),
+        (
+            "Engine",
             "Search never truncated (benchmark + every stored quote)",
             truncated == 0 and inv_ok,
             f"benchmark truncated={truncated}",
@@ -84,6 +93,21 @@ def main() -> None:
         lines.append(
             f"| {name} | {run['sent']} | {run['ok']} | {lat['p50']} | {lat['p95']} | {lat['p99']} | {lat['max']} | "
             f"{run['over_50ms']} | {run['engine_ms']['p95']} | {run['client_send_lag_ms']['p99']} |"
+        )
+    lines += [
+        "",
+        "## Greedy regret",
+        "",
+        f"{regret['carts']} generated carts ({regret['lines']} lines, {regret['rules']} rules; customer-gated rules "
+        "left out). Overcharge = greedy total - engine total.",
+        "",
+        "| Greedy pricer | carts overcharged | avg overcharge | worst | cheaper than engine |",
+        "|---|---|---|---|---|",
+    ]
+    for name, g in (("priority order (naive till)", naive), ("best rule first (strong)", strong)):
+        lines.append(
+            f"| {name} | {g['overcharged_carts_pct']}% | {g['avg_overcharge'] / 100:.2f} ({g['avg_overcharge_pct']}%) "
+            f"| {g['worst_overcharge'] / 100:.2f} ({g['worst_overcharge_pct']}%) | {g['cheaper_than_engine']} |"
         )
     lines += ["", "## Engine benchmark", "", "```", bench.strip(), "```", "", "## Invariants", ""]
     lines += [f"- {'PASS' if c['failures'] == 0 else 'FAIL'} {c['check']} ({c['checked']} checked)" for c in inv]

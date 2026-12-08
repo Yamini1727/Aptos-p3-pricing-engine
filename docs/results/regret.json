@@ -1,0 +1,21 @@
+{
+  "carts": 2000,
+  "rules": 474,
+  "lines": 30,
+  "priority": {
+    "overcharged_carts_pct": 100.0,
+    "avg_overcharge": 35752,
+    "avg_overcharge_pct": 15.88,
+    "worst_overcharge": 69982,
+    "worst_overcharge_pct": 29.53,
+    "cheaper_than_engine": 0
+  },
+  "best_first": {
+    "overcharged_carts_pct": 78.3,
+    "avg_overcharge": 4140,
+    "avg_overcharge_pct": 1.88,
+    "worst_overcharge": 32614,
+    "worst_overcharge_pct": 13.87,
+    "cheaper_than_engine": 0
+  }
+}
