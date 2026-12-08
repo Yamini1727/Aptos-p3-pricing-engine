@@ -1,0 +1,13 @@
+{
+  "source": "spec worked example b; cart and prices constructed by me",
+  "why": "P and Q share group G, so at most one applies. Q (15%) gives 8500 < P (10%) 9000, so Q wins and P is rejected as exclusive with Q.",
+  "ruleset": {"version": 1, "rules": [
+    {"id": "P", "priority": 0, "exclusivity_group": "G", "benefit": {"type": "percent_off", "bp": 1000, "match": {"skus": ["jacket"]}}},
+    {"id": "Q", "priority": 0, "exclusivity_group": "G", "benefit": {"type": "percent_off", "bp": 1500, "match": {"skus": ["jacket"]}}}
+  ]},
+  "cart": {"lines": [{"sku": "jacket", "category": "apparel", "unit_price": 10000, "qty": 1}]},
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {"total": 8500, "applied": ["Q"], "rejected": {"P": "exclusive_with:Q"}},
+  "greedy_total": 9000
+}

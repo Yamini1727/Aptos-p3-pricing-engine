@@ -1,0 +1,12 @@
+{
+  "source": "spec worked example c (priority tie-break); values constructed by me",
+  "why": "A (10% of 2000) and B (200 off) both save 200, total 1800 either way. B has higher priority (5 > 1), so B applies.",
+  "ruleset": {"version": 1, "rules": [
+    {"id": "A", "priority": 1, "benefit": {"type": "percent_off", "bp": 1000, "match": {"skus": ["shirt"]}}},
+    {"id": "B", "priority": 5, "benefit": {"type": "fixed_off", "amount": 200, "match": {"skus": ["shirt"]}}}
+  ]},
+  "cart": {"lines": [{"sku": "shirt", "category": "apparel", "unit_price": 2000, "qty": 1}]},
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {"total": 1800, "applied": ["B"], "rejected": {"A": "worse_total"}}
+}

@@ -1,0 +1,18 @@
+{
+  "source": "spec worked example a (also h)",
+  "why": "X frees the cap (save 1000); Y takes 40% off both shirts (save 2*800=1600). Shirts can't serve both, so Y alone wins: 5000-1600=3400.",
+  "ruleset": {"version": 12, "rules": [
+    {"id": "X", "priority": 0, "benefit": {"type": "buy_x_get_y",
+      "buy": {"match": {"skus": ["shirt"]}, "qty": 2},
+      "get": {"match": {"skus": ["cap"]}, "qty": 1}}},
+    {"id": "Y", "priority": 0, "benefit": {"type": "percent_off", "bp": 4000, "match": {"skus": ["shirt"]}}}
+  ]},
+  "cart": {"lines": [
+    {"sku": "shirt", "category": "apparel", "unit_price": 2000, "qty": 2},
+    {"sku": "cap", "category": "apparel", "unit_price": 1000, "qty": 1}
+  ]},
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {"total": 3400, "applied": ["Y"], "rejected": {"X": "worse_total"}},
+  "greedy_total": 4000
+}

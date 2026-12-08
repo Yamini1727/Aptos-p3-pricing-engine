@@ -1,0 +1,12 @@
+{
+  "source": "spec worked example c (rule-id tie-break); values constructed by me",
+  "why": "Same saving (200) and same priority (0), so the lower rule id A applies.",
+  "ruleset": {"version": 1, "rules": [
+    {"id": "B", "priority": 0, "benefit": {"type": "fixed_off", "amount": 200, "match": {"skus": ["shirt"]}}},
+    {"id": "A", "priority": 0, "benefit": {"type": "percent_off", "bp": 1000, "match": {"skus": ["shirt"]}}}
+  ]},
+  "cart": {"lines": [{"sku": "shirt", "category": "apparel", "unit_price": 2000, "qty": 1}]},
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {"total": 1800, "applied": ["A"], "rejected": {"B": "worse_total"}}
+}

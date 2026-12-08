@@ -1,0 +1,15 @@
+{
+  "source": "spec worked examples d and e",
+  "why": "1000 off over three 1000 lines: 333.33 each -> floor 333 x3 = 999, remainder 1 goes to the last line (equal remainders tie to the last). Paid = 667, 667, 666.",
+  "ruleset": {"version": 1, "rules": [
+    {"id": "O", "priority": 0, "benefit": {"type": "order_fixed_off", "amount": 1000}}
+  ]},
+  "cart": {"lines": [
+    {"sku": "a", "category": "misc", "unit_price": 1000, "qty": 1},
+    {"sku": "b", "category": "misc", "unit_price": 1000, "qty": 1},
+    {"sku": "c", "category": "misc", "unit_price": 1000, "qty": 1}
+  ]},
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {"total": 2000, "applied": ["O"], "rejected": {}, "line_discounts": [333, 333, 334], "line_paid": [667, 667, 666]}
+}
