@@ -11,22 +11,16 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool, PoolTimeout
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://pricing:pricing@localhost:5432/pricing")
-pool = ConnectionPool(
-    DATABASE_URL, min_size=2, max_size=10, open=False, kwargs={"row_factory": dict_row}
-)
+pool = ConnectionPool(DATABASE_URL, min_size=2, max_size=10, open=False, kwargs={"row_factory": dict_row})
 
-MONTH_START_IST = (
-    "date_trunc('month', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"
-)
+MONTH_START_IST = "date_trunc('month', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'"
 
 
 # --- rule sets ----------------------------------------------------------------
 
 
 def insert_ruleset(doc: dict) -> dict:
-    checksum = hashlib.sha256(
-        json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
+    checksum = hashlib.sha256(json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     with pool.connection() as conn:
         return conn.execute(
             "INSERT INTO rule_sets (doc, checksum) VALUES (%s, %s) RETURNING version, checksum",
@@ -133,13 +127,10 @@ def claim_offer(conn, customer_id: str, rule_id: str, order_id: UUID) -> bool:
 
 def release_claims(conn, order_id: UUID, rule_ids: list[str] | None = None) -> None:
     if rule_ids is None:
-        conn.execute(
-            "DELETE FROM offer_claims WHERE order_id = %s AND status = 'RESERVED'", (order_id,)
-        )
+        conn.execute("DELETE FROM offer_claims WHERE order_id = %s AND status = 'RESERVED'", (order_id,))
     else:
         conn.execute(
-            "DELETE FROM offer_claims WHERE order_id = %s AND rule_id = ANY(%s) "
-            "AND status = 'RESERVED'",
+            "DELETE FROM offer_claims WHERE order_id = %s AND rule_id = ANY(%s) AND status = 'RESERVED'",
             (order_id, rule_ids),
         )
 

@@ -115,9 +115,7 @@ def price(
                 units_by_rule.setdefault(rule.id, []).append(f"{s.sku}#{n}")
         fill_saving, fill_rule = best.fill[i]
         if fill_rule and best.left[i]:
-            saving_by_rule[fill_rule.id] = (
-                saving_by_rule.get(fill_rule.id, 0) + fill_saving * best.left[i]
-            )
+            saving_by_rule[fill_rule.id] = saving_by_rule.get(fill_rule.id, 0) + fill_saving * best.left[i]
             item_discount[i] += fill_saving * best.left[i]
     for p in best.apps:
         saving_by_rule[p.rule.id] = saving_by_rule.get(p.rule.id, 0) + p.saving
@@ -156,12 +154,9 @@ def price(
 
     trace = {
         "applied": [
-            {"rule": r.id, "units": units_by_rule[r.id], "saving": saving_by_rule[r.id]}
-            for r in applied_rules
+            {"rule": r.id, "units": units_by_rule[r.id], "saving": saving_by_rule[r.id]} for r in applied_rules
         ],
-        "rejected": [
-            {"rule": r.id, "reason": rejected[r.id]} for r in candidates if r.id in rejected
-        ],
+        "rejected": [{"rule": r.id, "reason": rejected[r.id]} for r in candidates if r.id in rejected],
         "version": ruleset.version,
     }
     if search.truncated:

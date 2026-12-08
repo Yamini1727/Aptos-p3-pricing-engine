@@ -47,9 +47,7 @@ def _applications(rule, units):
         if k == len(slots):
             found.append(picks)
             return
-        hits = [
-            i for i in range(len(units)) if i not in taken and _hits(slots[k]["match"], units[i])
-        ]
+        hits = [i for i in range(len(units)) if i not in taken and _hits(slots[k]["match"], units[i])]
         for chosen in combinations(hits, slots[k]["qty"]):
             fill(k + 1, taken | set(chosen), [*picks, chosen])
 
@@ -101,8 +99,7 @@ def oracle(ruleset: dict, cart: dict) -> dict:
             + [
                 r
                 for r in per_unit
-                if _hits(r["benefit"]["match"], units[i])
-                and _unit_saving(r, units[i]["unit_price"]) > 0
+                if _hits(r["benefit"]["match"], units[i]) and _unit_saving(r, units[i]["unit_price"]) > 0
             ]
             for i in free
         ]
@@ -110,11 +107,7 @@ def oracle(ruleset: dict, cart: dict) -> dict:
             assign = {i: owner[i][0] for i in owner}
             assign.update(dict(zip(free, picks, strict=True)))
             item = sum(s for _, saving in chosen for s in saving.values())
-            item += sum(
-                _unit_saving(r, units[i]["unit_price"])
-                for i, r in zip(free, picks, strict=True)
-                if r
-            )
+            item += sum(_unit_saving(r, units[i]["unit_price"]) for i, r in zip(free, picks, strict=True) if r)
             net = subtotal - item
             unit_keys = tuple(_key(assign[i]) if assign[i] else NONE for i in range(len(units)))
             for order in [None, *orders]:
@@ -124,20 +117,14 @@ def oracle(ruleset: dict, cart: dict) -> dict:
                 disc = (
                     0
                     if not ob
-                    else (
-                        _pct(net, ob["bp"])
-                        if ob["type"] == "order_percent_off"
-                        else min(ob["amount"], net)
-                    )
+                    else (_pct(net, ob["bp"]) if ob["type"] == "order_percent_off" else min(ob["amount"], net))
                 )
                 if order and disc == 0:
                     continue
                 used = {r["id"]: r for r in assign.values() if r}
                 if order:
                     used[order["id"]] = order
-                groups = [
-                    r.get("exclusivity_group") for r in used.values() if r.get("exclusivity_group")
-                ]
+                groups = [r.get("exclusivity_group") for r in used.values() if r.get("exclusivity_group")]
                 if len(groups) != len(set(groups)):
                     continue
                 cand = (net - disc, net, unit_keys, _key(order) if order else NONE)
@@ -147,9 +134,7 @@ def oracle(ruleset: dict, cart: dict) -> dict:
                         savings[rule["id"]] = savings.get(rule["id"], 0) + sum(saving.values())
                     for i, r in zip(free, picks, strict=True):
                         if r:
-                            savings[r["id"]] = savings.get(r["id"], 0) + _unit_saving(
-                                r, units[i]["unit_price"]
-                            )
+                            savings[r["id"]] = savings.get(r["id"], 0) + _unit_saving(r, units[i]["unit_price"])
                     if order:
                         savings[order["id"]] = disc
                     best = (cand, savings)

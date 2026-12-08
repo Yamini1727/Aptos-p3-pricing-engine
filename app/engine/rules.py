@@ -126,9 +126,7 @@ def _benefit(doc, where: str) -> dict:
             "amount": _int(doc.get("amount"), "amount", 1),
         }
     if kind == "buy_x_get_y":
-        return {
-            "slots": (_slot(doc.get("buy"), f"{where}.buy"), _slot(doc.get("get"), f"{where}.get"))
-        }
+        return {"slots": (_slot(doc.get("buy"), f"{where}.buy"), _slot(doc.get("get"), f"{where}.get"))}
     if kind == "bundle_price":
         items = doc.get("items")
         if not isinstance(items, list) or not items:

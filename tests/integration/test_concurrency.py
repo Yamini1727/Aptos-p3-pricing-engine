@@ -26,9 +26,7 @@ def test_200_concurrent_claims_exactly_one_winner(api1, publish, run):
     try:
         quotes = []
         for i in range(N):
-            q = clients[i % 2].post(
-                "/quotes", json={"cart": {"lines": [SHIRT]}, "customer_id": customer}
-            )
+            q = clients[i % 2].post("/quotes", json={"cart": {"lines": [SHIRT]}, "customer_id": customer})
             assert applied(q.json()) == ["L"]
             quotes.append(q.json()["quote_id"])
 
@@ -50,11 +48,7 @@ def test_200_concurrent_claims_exactly_one_winner(api1, publish, run):
     assert all(r.status_code == 201 for r in responses), {r.status_code for r in responses}
     bodies = [r.json() for r in responses]
     winners = [b for b in bodies if applied(b) == ["L"]]
-    losers = [
-        b
-        for b in bodies
-        if b["trace"]["rejected"] == [{"rule": "L", "reason": "limit_already_used"}]
-    ]
+    losers = [b for b in bodies if b["trace"]["rejected"] == [{"rule": "L", "reason": "limit_already_used"}]]
     assert len(winners) == 1, f"{len(winners)} winners"
     assert len(losers) == N - 1
     assert {b["replica"] for b in bodies} == {"api1", "api2"}

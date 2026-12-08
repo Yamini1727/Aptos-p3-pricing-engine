@@ -104,9 +104,7 @@ def create_quote(body: QuoteIn, response: Response) -> dict:
     ruleset = cache.current  # read once: this quote uses exactly one version
     if ruleset is None:
         raise HTTPException(503, "no rule set published yet")
-    customer = (
-        store.customer_context(body.customer_id, CUSTOMER_TIMEOUT_MS) if body.customer_id else {}
-    )
+    customer = store.customer_context(body.customer_id, CUSTOMER_TIMEOUT_MS) if body.customer_id else {}
     now = datetime.now(UTC)
     start = time.perf_counter()
     try:
@@ -140,8 +138,7 @@ def replay(quote_id: UUID) -> dict:
     return {
         "quote_id": str(quote_id),
         "version": quote["version"],
-        "matches": again["total"] == original["total"]
-        and again["trace_hash"] == original["trace_hash"],
+        "matches": again["total"] == original["total"] and again["trace_hash"] == original["trace_hash"],
         "original": {"total": original["total"], "trace_hash": original["trace_hash"]},
         "replayed": {
             "total": again["total"],

@@ -27,9 +27,7 @@ def test_money_adds_up_and_order_does_not_matter(rulesets):
         lines = result["lines"]
         assert "search_truncated" not in result["trace"]
         assert sum(x["paid"] for x in lines) == result["total"]
-        assert result["subtotal"] - result["total"] == sum(
-            a["saving"] for a in result["trace"]["applied"]
-        )
+        assert result["subtotal"] - result["total"] == sum(a["saving"] for a in result["trace"]["applied"])
         assert all(0 <= x["discount"] <= x["amount"] for x in lines)
         assert all(x["discount"] == x["item_discount"] + x["order_discount"] for x in lines)
         units = [u for a in result["trace"]["applied"] for u in a["units"]]

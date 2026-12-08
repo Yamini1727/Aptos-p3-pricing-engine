@@ -65,10 +65,7 @@ def test_fixed_off_never_below_zero():
 
 def test_category_match():
     # 10% on apparel: shirt 200 + cap 100 off -> 2700
-    assert (
-        run([pct("C", 1000, {"categories": ["apparel"]})], [line(SHIRT, 1), line(CAP, 1)])["total"]
-        == 2700
-    )
+    assert run([pct("C", 1000, {"categories": ["apparel"]})], [line(SHIRT, 1), line(CAP, 1)])["total"] == 2700
 
 
 def test_bxgy_applies_as_many_times_as_units_allow():
@@ -190,18 +187,14 @@ def test_exclusive_group_with_no_winner_rejects_as_worse_total():
 def test_nth_visit_in_month():
     rule = pct("V", 1000, {"skus": ["shirt"]}, conditions={"nth_visit_in_month": 3})
     assert run([rule], [line(SHIRT, 1)], {"visits_this_month": 2})["total"] == 1800
-    assert reasons(run([rule], [line(SHIRT, 1)], {"visits_this_month": 3})) == {
-        "V": "visit_condition_not_met"
-    }
+    assert reasons(run([rule], [line(SHIRT, 1)], {"visits_this_month": 3})) == {"V": "visit_condition_not_met"}
     assert reasons(run([rule], [line(SHIRT, 1)], {})) == {"V": "customer_state_unavailable"}
 
 
 def test_once_per_30_days():
     rule = pct("L", 1000, {"skus": ["shirt"]}, conditions={"once_per_30_days": True})
     assert run([rule], [line(SHIRT, 1)], {"used_offers": []})["total"] == 1800
-    assert reasons(run([rule], [line(SHIRT, 1)], {"used_offers": ["L"]})) == {
-        "L": "limit_already_used"
-    }
+    assert reasons(run([rule], [line(SHIRT, 1)], {"used_offers": ["L"]})) == {"L": "limit_already_used"}
     assert reasons(run([rule], [line(SHIRT, 1)], {})) == {"L": "customer_state_unavailable"}
 
 
@@ -250,9 +243,7 @@ def test_node_budget_truncates_and_flags():
         [pct("A", 10001, {"skus": ["x"]})],  # over 100%
         [pct("A", 1000, {})],  # empty match
         [{"id": "A", "benefit": {"type": "mystery"}}],
-        [
-            pct("A", 1000, {"skus": ["x"]}, conditions={"active_from": "2026-12-01T00:00:00"})
-        ],  # no tz
+        [pct("A", 1000, {"skus": ["x"]}, conditions={"active_from": "2026-12-01T00:00:00"})],  # no tz
         [pct("A", 1000, {"skus": ["x"]}, conditions={"min_spend": 5})],  # unknown condition
         [pct("A", True, {"skus": ["x"]})],  # bool is not an int
     ],

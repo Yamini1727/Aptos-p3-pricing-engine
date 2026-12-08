@@ -1,0 +1,59 @@
+{
+  "rate": 200.0,
+  "duration_s": 60.0,
+  "lines": 30,
+  "sent": 12000,
+  "achieved_rate": 200.0,
+  "ok": 12000,
+  "errors": {},
+  "failovers": 1029,
+  "over_50ms": 18,
+  "over_1s": 5,
+  "latency_ms": {
+    "p50": 4.57,
+    "p95": 7.69,
+    "p99": 14.33,
+    "max": 2007.7
+  },
+  "engine_ms": {
+    "p50": 1.07,
+    "p95": 2.57,
+    "max": 402.47
+  },
+  "client_send_lag_ms": {
+    "p99": 1.59
+  },
+  "by_replica": {
+    "api1": 4971,
+    "api2": 7029
+  },
+  "versions": {
+    "old": 11,
+    "new": 12,
+    "old_served": 12000,
+    "new_served": 0,
+    "old_served_after_publish_s": 0
+  },
+  "orders": {
+    "flows": 600,
+    "ok": 600
+  },
+  "replays": {
+    "checked": 200,
+    "matched": 200,
+    "versions": [
+      11
+    ]
+  },
+  "events": [
+    {
+      "t": 20.18,
+      "event": "kill api1"
+    },
+    {
+      "t": 30.12,
+      "event": "start api1"
+    }
+  ],
+  "wall_s": 62.0
+}

@@ -36,6 +36,28 @@ HYPOTHESIS_PROFILE=thorough .venv/bin/pytest tests/property   # 20,000 random ca
 - `tests/oracle.py`: brute-force pricer written independently of the engine; Hypothesis checks engine == oracle.
 - `tests/property/`: spread properties (exact sum, within 1 unit, ties to the last line) and money invariants.
 
+## Harness: load, chaos, invariants, scorecard
+```bash
+harness/run_all.sh          # ~3 min: fresh stack, all tests, steady + chaos load, invariants -> docs/results.md
+```
+- `harness/load.py`: **open-loop** load (request *i* is sent at `start + i/rate` whatever the server does; latency
+  is measured from that scheduled time, so a slow server can't hide its delay). Reports p50/p95/p99, engine time
+  (`Server-Timing`), the client's own send lag, errors and failovers; `--publish-at` publishes a new version
+  mid-load; `--kill-at/--restart-at` kill and restart api1; afterwards 200 random quotes are replayed.
+- `harness/invariants.py`: reads Postgres and checks every quote (money, units used once, exclusivity, trace hash,
+  offline replay, no truncated search), every order and return, and the once-per-30-days limit.
+- Latest numbers: [docs/results.md](docs/results.md).
+
+## Known limits (so far)
+- No load balancer: the load client plays one. It fails over to the other replica on a connection error, and for
+  quotes (safe to repeat) also on a 2 s timeout. While api1 restarts, a handful of quotes take ~2 s (see results).
+- Every quote writes a row (that is what makes replay possible), so with Postgres down quotes fail. A slow
+  customer lookup (> 20 ms) only skips customer-gated rules (`customer_state_unavailable`).
+- "Nth visit in month" is checked at quote time; it is not re-checked when the order is placed.
+- Once-per-30-days is keyed by rule id, so a rule must keep its id across rule-set versions.
+- A replica may serve the previous rule-set version for up to ~1 s after a publish (poll interval).
+- Stackable rules (a second discount on an already-discounted unit) are not supported.
+
 ## Engine benchmark (no HTTP, no DB)
 ```bash
 .venv/bin/python -m harness.bench_engine          # spec target: 500 rules, 30-line carts

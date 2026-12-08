@@ -6,9 +6,7 @@ POOL = [("a", "x"), ("b", "x"), ("c", "y")]  # (sku, category): a and b share a 
 MAX_UNITS = 5
 
 match_st = st.one_of(
-    st.lists(st.sampled_from(["a", "b", "c"]), min_size=1, max_size=2, unique=True).map(
-        lambda s: {"skus": s}
-    ),
+    st.lists(st.sampled_from(["a", "b", "c"]), min_size=1, max_size=2, unique=True).map(lambda s: {"skus": s}),
     st.sampled_from(["x", "y"]).map(lambda c: {"categories": [c]}),
 )
 bp_st = st.one_of(st.sampled_from([1, 2500, 3333, 5000, 10000]), st.integers(1, 10000))
@@ -17,9 +15,7 @@ amount_st = st.integers(1, 30)
 
 @st.composite
 def benefit_st(draw):
-    kind = draw(
-        st.sampled_from(["percent_off", "fixed_off", "buy_x_get_y", "bundle_price", "order"])
-    )
+    kind = draw(st.sampled_from(["percent_off", "fixed_off", "buy_x_get_y", "bundle_price", "order"]))
     if kind == "percent_off":
         return {"type": kind, "bp": draw(bp_st), "match": draw(match_st)}
     if kind == "fixed_off":

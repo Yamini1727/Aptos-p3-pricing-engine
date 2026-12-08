@@ -36,9 +36,7 @@ def test_f_replay_uses_the_quote_version_after_a_new_publish(api1, api2, publish
     quote = api1.post("/quotes", json={"cart": case["cart"]}).json()
     assert (quote["version"], quote["total"]) == (old, 3400)
 
-    new = publish(
-        [{"id": "Y", "benefit": {"type": "percent_off", "bp": 1000, "match": {"skus": ["shirt"]}}}]
-    )
+    new = publish([{"id": "Y", "benefit": {"type": "percent_off", "bp": 1000, "match": {"skus": ["shirt"]}}}])
     assert new > old
     fresh = api2.post("/quotes", json={"cart": case["cart"]}).json()
     assert (fresh["version"], fresh["total"]) == (new, 4600)  # the new rules really are live
@@ -90,9 +88,7 @@ def test_g_once_per_30_days_two_branches_same_second(api1, api2, publish):
         assert losers[0]["trace"]["rejected"] == [{"rule": "L", "reason": "limit_already_used"}]
 
         assert api1.post(f"/orders/{winners[0]['order_id']}/confirm").status_code == 200
-        again = api2.post(
-            "/quotes", json={"cart": {"lines": [SHIRT]}, "customer_id": customer}
-        ).json()
+        again = api2.post("/quotes", json={"cart": {"lines": [SHIRT]}, "customer_id": customer}).json()
         assert again["trace"]["rejected"] == [{"rule": "L", "reason": "limit_already_used"}]
 
 
@@ -117,15 +113,11 @@ def test_d_e_order_returns_refund_what_was_paid(api1, publish):
     assert [ln["discount"] for ln in order["lines"]] == [333, 333, 334]
 
     oid = order["order_id"]
-    assert (
-        api1.post(f"/orders/{oid}/returns", json={"sku": "c", "qty": 1}).status_code == 409
-    )  # not confirmed
+    assert api1.post(f"/orders/{oid}/returns", json={"sku": "c", "qty": 1}).status_code == 409  # not confirmed
     assert api1.post(f"/orders/{oid}/confirm").status_code == 200
     refund = api1.post(f"/orders/{oid}/returns", json={"sku": "c", "qty": 1})
     assert refund.status_code == 201 and refund.json()["refund"] == 666
-    assert (
-        api1.post(f"/orders/{oid}/returns", json={"sku": "c", "qty": 1}).status_code == 409
-    )  # nothing left
+    assert api1.post(f"/orders/{oid}/returns", json={"sku": "c", "qty": 1}).status_code == 409  # nothing left
 
 
 def test_partial_returns_add_up_to_paid(api1, publish):
@@ -135,26 +127,16 @@ def test_partial_returns_add_up_to_paid(api1, publish):
     order = api1.post("/orders", json={"quote_id": quote["quote_id"]}).json()
     oid, paid = order["order_id"], order["lines"][0]["paid"]
     api1.post(f"/orders/{oid}/confirm")
-    refunds = [
-        api1.post(f"/orders/{oid}/returns", json={"sku": "a", "qty": 1}).json()["refund"]
-        for _ in range(3)
-    ]
+    refunds = [api1.post(f"/orders/{oid}/returns", json={"sku": "a", "qty": 1}).json()["refund"] for _ in range(3)]
     assert sum(refunds) == paid
 
 
 def test_bad_input_is_rejected(api1, publish):
-    assert (
-        api1.post(
-            "/rulesets", json={"rules": [{"id": "X", "benefit": {"type": "nope"}}]}
-        ).status_code
-        == 422
-    )
+    assert api1.post("/rulesets", json={"rules": [{"id": "X", "benefit": {"type": "nope"}}]}).status_code == 422
     assert api1.post("/rulesets/999999/publish").status_code == 404
     publish(LIMITED)
     dup = {"lines": [SHIRT, {**SHIRT, "unit_price": 1}]}
     assert api1.post("/quotes", json={"cart": dup}).status_code == 422
     quote = api1.post("/quotes", json={"cart": {"lines": [SHIRT]}}).json()
     assert api1.post("/orders", json={"quote_id": quote["quote_id"]}).status_code == 201
-    assert (
-        api1.post("/orders", json={"quote_id": quote["quote_id"]}).status_code == 409
-    )  # one order per quote
+    assert api1.post("/orders", json={"quote_id": quote["quote_id"]}).status_code == 409  # one order per quote

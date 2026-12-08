@@ -77,11 +77,7 @@ def random_rule(rng: random.Random, n: int) -> dict:
         rule["conditions"] = {"min_subtotal": rng.choice([5000, 10000, 20000])}
     else:
         rule["benefit"] = {"type": "percent_off", "bp": 2000, "match": _match(rng)}
-        cond = (
-            {"once_per_30_days": True}
-            if rng.random() < 0.5
-            else {"nth_visit_in_month": rng.randint(2, 5)}
-        )
+        cond = {"once_per_30_days": True} if rng.random() < 0.5 else {"nth_visit_in_month": rng.randint(2, 5)}
         rule["conditions"] = cond
     return rule
 

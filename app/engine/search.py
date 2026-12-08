@@ -174,21 +174,15 @@ class Search:
             return rule.group not in fixed or fixed[rule.group] == rule.id
 
         orders = [r for r in self.all_orders if allowed(r)]
-        self.fixed = sorted(
-            (r for r in orders if r.kind == "order_fixed_off"), key=lambda r: (-r.amount, r.key)
-        )
-        self.percent = sorted(
-            (r for r in orders if r.kind == "order_percent_off"), key=lambda r: (-r.bp, r.key)
-        )
+        self.fixed = sorted((r for r in orders if r.kind == "order_fixed_off"), key=lambda r: (-r.amount, r.key))
+        self.percent = sorted((r for r in orders if r.kind == "order_percent_off"), key=lambda r: (-r.bp, r.key))
         per_unit = [r for r in self.all_per_unit if allowed(r)]
         self.fill = []
         for s in self.skus:
             matching = [r for r in per_unit if r.match.hits(s.sku, s.category)]
             options = [(unit_saving(r, s.price), r) for r in matching]
             options = [o for o in options if o[0] > 0]
-            self.fill.append(
-                min(options, key=lambda o: (-o[0], o[1].key)) if options else (0, None)
-            )
+            self.fill.append(min(options, key=lambda o: (-o[0], o[1].key)) if options else (0, None))
         # A pattern is only worth using if it beats the per-unit fill on the same units.
         gains = []
         for p in self.all_patterns:

@@ -33,11 +33,7 @@ def place_order(quote: dict, ruleset: CompiledRuleSet) -> dict:
             held: set[str] = set()
             while True:
                 wanted = limited_rules(ruleset, result) - held
-                lost = sorted(
-                    r
-                    for r in wanted
-                    if not store.claim_offer(conn, quote["customer_id"], r, order_id)
-                )
+                lost = sorted(r for r in wanted if not store.claim_offer(conn, quote["customer_id"], r, order_id))
                 held |= wanted - set(lost)
                 if not lost:
                     break

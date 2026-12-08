@@ -17,9 +17,7 @@ def _pct(amount: int, bp: int) -> int:
 
 def _free(units, used, match, exclude=()):
     """Unused units matching `match`, in cart order."""
-    return [
-        i for i, u in enumerate(units) if not used[i] and i not in exclude and _matches(match, u)
-    ]
+    return [i for i, u in enumerate(units) if not used[i] and i not in exclude and _matches(match, u)]
 
 
 def _take(units, used, match, qty, exclude=()):
@@ -43,11 +41,7 @@ def greedy_total(ruleset: dict, cart: dict) -> int:
                 if not used[i] and _matches(b["match"], u):
                     used[i] = True
                     price = u["unit_price"]
-                    rule_saving += (
-                        _pct(price, b["bp"])
-                        if b["type"] == "percent_off"
-                        else min(b["amount"], price)
-                    )
+                    rule_saving += _pct(price, b["bp"]) if b["type"] == "percent_off" else min(b["amount"], price)
         elif b["type"] == "buy_x_get_y":
             while (buy := _take(units, used, b["buy"]["match"], b["buy"]["qty"])) is not None:
                 get = _free(units, used, b["get"]["match"], exclude=buy)
@@ -83,12 +77,6 @@ def greedy_total(ruleset: dict, cart: dict) -> int:
     for rule in sorted(ruleset["rules"], key=lambda r: (-r.get("priority", 0), r["id"])):
         b = rule["benefit"]
         eligible = subtotal >= rule.get("conditions", {}).get("min_subtotal", 0)
-        if (
-            b["type"].startswith("order_")
-            and eligible
-            and rule.get("exclusivity_group") not in used_groups
-        ):
-            return net - (
-                _pct(net, b["bp"]) if b["type"] == "order_percent_off" else min(b["amount"], net)
-            )
+        if b["type"].startswith("order_") and eligible and rule.get("exclusivity_group") not in used_groups:
+            return net - (_pct(net, b["bp"]) if b["type"] == "order_percent_off" else min(b["amount"], net))
     return net

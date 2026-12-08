@@ -44,9 +44,7 @@ def test_golden(path):
 @pytest.mark.parametrize("path", CASES, ids=lambda p: p.stem)
 def test_golden_agrees_with_oracle(path):
     case = json.loads(path.read_text())
-    if case["customer"] or any(
-        set(r.get("conditions", {})) - {"min_subtotal"} for r in case["ruleset"]["rules"]
-    ):
+    if case["customer"] or any(set(r.get("conditions", {})) - {"min_subtotal"} for r in case["ruleset"]["rules"]):
         pytest.skip("oracle does not model customer or time conditions")
     assert oracle(case["ruleset"], case["cart"])["total"] == case["expected"]["total"]
 
