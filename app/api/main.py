@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.api import orders
 from app.api.cache import RuleCache
+from app.api.simulation import simulate
 from app.db import store
 from app.engine import compile_ruleset, price
 from app.engine.pricing import CartError
@@ -37,6 +38,11 @@ app = FastAPI(title="Aptos P3 pricing engine", lifespan=lifespan)
 
 class RuleSetIn(BaseModel):
     rules: list[dict]
+
+
+class SimulationIn(BaseModel):
+    rules: list[dict]
+    sample: int = Field(default=500, ge=1, le=5000)
 
 
 class QuoteIn(BaseModel):
@@ -94,6 +100,19 @@ def active_ruleset() -> dict:
     if version is None:
         raise HTTPException(404, "no rule set published yet")
     return {"version": version, **store.load_ruleset(version)}
+
+
+@app.post("/simulations")
+def run_simulation(body: SimulationIn) -> dict:
+    """Reprice the most recent quotes under a draft rule set vs the live one (nothing is stored)."""
+    live = cache.current
+    if live is None:
+        raise HTTPException(503, "no rule set published yet")
+    try:
+        draft = compile_ruleset({"version": 1, "rules": body.rules})
+    except RuleSetError as exc:
+        raise HTTPException(422, str(exc)) from None
+    return {"replica": REPLICA, **simulate(store.recent_quotes(body.sample), live, draft)}
 
 
 # --- quotes ---------------------------------------------------------------------

@@ -227,3 +227,10 @@ def record_return(conn, return_id: UUID, order_id: UUID, line: dict, qty: int, r
         "INSERT INTO returns (id, order_id, line_no, qty, refund) VALUES (%s, %s, %s, %s, %s)",
         (return_id, order_id, line["line_no"], qty, refund),
     )
+
+
+def recent_quotes(limit: int) -> list[dict]:
+    with pool.connection() as conn:
+        return conn.execute(
+            "SELECT id, cart, customer_ctx, priced_at FROM quotes ORDER BY created_at DESC LIMIT %s", (limit,)
+        ).fetchall()

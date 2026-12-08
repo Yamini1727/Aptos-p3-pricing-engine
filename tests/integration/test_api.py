@@ -140,3 +140,18 @@ def test_bad_input_is_rejected(api1, publish):
     quote = api1.post("/quotes", json={"cart": {"lines": [SHIRT]}}).json()
     assert api1.post("/orders", json={"quote_id": quote["quote_id"]}).status_code == 201
     assert api1.post("/orders", json={"quote_id": quote["quote_id"]}).status_code == 409  # one order per quote
+
+
+def test_simulation_compares_a_draft_with_the_live_rules(api1, api2, publish):
+    publish([{"id": "Y", "benefit": {"type": "percent_off", "bp": 1000, "match": {"skus": ["shirt"]}}}])
+    for _ in range(3):
+        assert api1.post("/quotes", json={"cart": {"lines": [SHIRT]}}).status_code == 201
+    draft = [{"id": "Y2", "benefit": {"type": "percent_off", "bp": 2500, "match": {"skus": ["shirt"]}}}]
+    sim = api2.post("/simulations", json={"rules": draft, "sample": 3}).json()
+    # live: 10% of 2000 -> 1800; draft: 25% -> 1500; 3 carts
+    assert (sim["carts"], sim["changed"]) == (3, 3)
+    assert (sim["revenue_live"], sim["revenue_draft"], sim["revenue_delta"]) == (5400, 4500, -900)
+    assert sim["rule_use_in_draft"] == {"Y2": 3}
+    active = api2.get("/rulesets/active").json()
+    assert [r["id"] for r in active["rules"]] == ["Y"]  # the draft was not published
+    assert api2.post("/simulations", json={"rules": [{"id": "bad", "benefit": {}}]}).status_code == 422
