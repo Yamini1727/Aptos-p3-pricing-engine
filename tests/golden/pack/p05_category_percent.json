@@ -1,0 +1,47 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "10% off home: mugs 2 x 50 + plate 80 = 180 -> 1800 - 180 = 1620.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "C",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 1000,
+          "match": {
+            "categories": [
+              "home"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "mug",
+        "category": "home",
+        "unit_price": 500,
+        "qty": 2
+      },
+      {
+        "sku": "plate",
+        "category": "home",
+        "unit_price": 800,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 1620,
+    "applied": [
+      "C"
+    ],
+    "rejected": {}
+  }
+}

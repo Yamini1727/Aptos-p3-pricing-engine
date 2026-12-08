@@ -1,0 +1,64 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "I: 20% of lamp = 900 -> net 3600 + 500 = 4100. O: 10% of 4100 = 410 -> 3690. O split 3600:500 = 360/50.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "I",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 2000,
+          "match": {
+            "skus": [
+              "lamp"
+            ]
+          }
+        }
+      },
+      {
+        "id": "O",
+        "priority": 0,
+        "benefit": {
+          "type": "order_percent_off",
+          "bp": 1000
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "lamp",
+        "category": "home",
+        "unit_price": 4500,
+        "qty": 1
+      },
+      {
+        "sku": "mug",
+        "category": "home",
+        "unit_price": 500,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 3690,
+    "applied": [
+      "I",
+      "O"
+    ],
+    "rejected": {},
+    "line_discounts": [
+      1260,
+      50
+    ],
+    "line_paid": [
+      3240,
+      450
+    ]
+  }
+}

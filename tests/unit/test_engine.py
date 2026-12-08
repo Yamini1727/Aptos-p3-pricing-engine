@@ -262,6 +262,12 @@ def test_bad_rule_sets_are_rejected_at_compile(rules):
         compile_ruleset({"version": 1, "rules": rules})
 
 
-def test_duplicate_sku_lines_are_rejected():
+def test_duplicate_sku_lines_are_merged():
+    result = run([], [line(SHIRT, 1), line(CAP, 1), line(SHIRT, 2)])
+    assert [(x["sku"], x["qty"]) for x in result["lines"]] == [("shirt", 3), ("cap", 1)]
+    assert result["total"] == 7000
+
+
+def test_duplicate_sku_with_different_price_is_rejected():
     with pytest.raises(CartError):
-        run([], [line(SHIRT, 1), line(SHIRT, 2)])
+        run([], [line(SHIRT, 1), line({**SHIRT, "unit_price": 1500}, 1)])

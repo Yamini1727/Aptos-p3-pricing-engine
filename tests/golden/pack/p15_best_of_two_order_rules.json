@@ -1,0 +1,52 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Only one order discount: O2 10% of 7500 = 750 beats O1 500 -> 6750.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "O1",
+        "priority": 0,
+        "benefit": {
+          "type": "order_fixed_off",
+          "amount": 500
+        }
+      },
+      {
+        "id": "O2",
+        "priority": 0,
+        "benefit": {
+          "type": "order_percent_off",
+          "bp": 1000
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "jeans",
+        "category": "apparel",
+        "unit_price": 3000,
+        "qty": 1
+      },
+      {
+        "sku": "lamp",
+        "category": "home",
+        "unit_price": 4500,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 6750,
+    "applied": [
+      "O2"
+    ],
+    "rejected": {
+      "O1": "worse_total"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Subtotal 5000 >= 5000, 700 off -> 4300. Split 4500:500 = 630/70 exactly.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "O",
+        "priority": 0,
+        "benefit": {
+          "type": "order_fixed_off",
+          "amount": 700
+        },
+        "conditions": {
+          "min_subtotal": 5000
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "lamp",
+        "category": "home",
+        "unit_price": 4500,
+        "qty": 1
+      },
+      {
+        "sku": "mug",
+        "category": "home",
+        "unit_price": 500,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 4300,
+    "applied": [
+      "O"
+    ],
+    "rejected": {},
+    "line_discounts": [
+      630,
+      70
+    ],
+    "line_paid": [
+      3870,
+      430
+    ]
+  }
+}

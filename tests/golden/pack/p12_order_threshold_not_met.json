@@ -1,0 +1,45 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Subtotal 4500 + 4 x 99 = 4896 < 5000 -> no discount.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "O",
+        "priority": 0,
+        "benefit": {
+          "type": "order_fixed_off",
+          "amount": 700
+        },
+        "conditions": {
+          "min_subtotal": 5000
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "lamp",
+        "category": "home",
+        "unit_price": 4500,
+        "qty": 1
+      },
+      {
+        "sku": "pen",
+        "category": "office",
+        "unit_price": 99,
+        "qty": 4
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 4896,
+    "applied": [],
+    "rejected": {
+      "O": "threshold_not_met"
+    }
+  }
+}

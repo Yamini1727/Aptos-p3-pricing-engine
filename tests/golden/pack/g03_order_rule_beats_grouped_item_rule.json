@@ -1,0 +1,63 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "P and O share group G. Greedy takes P (prio 2): 20% of jeans = 600 -> 6900, then O is blocked. O alone: 1500 off (subtotal 7500 >= 5000) -> 6000.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "P",
+        "priority": 2,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 2000,
+          "match": {
+            "skus": [
+              "jeans"
+            ]
+          }
+        },
+        "exclusivity_group": "G"
+      },
+      {
+        "id": "O",
+        "priority": 0,
+        "benefit": {
+          "type": "order_fixed_off",
+          "amount": 1500
+        },
+        "exclusivity_group": "G",
+        "conditions": {
+          "min_subtotal": 5000
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "jeans",
+        "category": "apparel",
+        "unit_price": 3000,
+        "qty": 1
+      },
+      {
+        "sku": "lamp",
+        "category": "home",
+        "unit_price": 4500,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 6000,
+    "applied": [
+      "O"
+    ],
+    "rejected": {
+      "P": "exclusive_with:O"
+    }
+  },
+  "greedy_total": 6900
+}

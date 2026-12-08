@@ -1,0 +1,73 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Greedy runs X (prio 1) twice: cap free + 3rd shirt free = 3000 -> 4000. Y 60% on 3 shirts = 3600 -> 3400. Mixes are worse: X(shirt,shirt)+Y on one = 3200; X(shirt,cap)+Y on two = 3400 saving.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "X",
+        "priority": 1,
+        "benefit": {
+          "type": "buy_x_get_y",
+          "buy": {
+            "match": {
+              "categories": [
+                "apparel"
+              ]
+            },
+            "qty": 1
+          },
+          "get": {
+            "match": {
+              "categories": [
+                "apparel"
+              ]
+            },
+            "qty": 1
+          }
+        }
+      },
+      {
+        "id": "Y",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 6000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 3
+      },
+      {
+        "sku": "cap",
+        "category": "apparel",
+        "unit_price": 1000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 3400,
+    "applied": [
+      "Y"
+    ],
+    "rejected": {
+      "X": "worse_total"
+    }
+  },
+  "greedy_total": 4000
+}

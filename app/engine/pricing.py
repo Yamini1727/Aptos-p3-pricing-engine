@@ -17,7 +17,7 @@ def _read_cart(cart: dict) -> list[Sku]:
     lines = cart.get("lines") if isinstance(cart, dict) else None
     if not isinstance(lines, list):
         raise CartError("cart must be an object with a 'lines' list")
-    skus, seen = [], set()
+    merged: dict[str, Sku] = {}  # one entry per sku, first-seen order
     for line in lines:
         if not isinstance(line, dict):
             raise CartError("each line must be an object")
@@ -27,11 +27,13 @@ def _read_cart(cart: dict) -> list[Sku]:
             raise CartError("each line needs a sku and a category (strings)")
         if type(price) is not int or price < 0 or type(qty) is not int or qty < 1:
             raise CartError(f"line {sku}: unit_price must be an integer >= 0 and qty >= 1")
-        if sku in seen:
-            raise CartError(f"sku {sku} appears on two lines; send one line per sku")
-        seen.add(sku)
-        skus.append(Sku(sku, category, price, qty))
-    return skus
+        if sku in merged:
+            first = merged[sku]
+            if (first.price, first.category) != (price, category):
+                raise CartError(f"sku {sku} appears twice with a different price or category")
+            qty += first.qty
+        merged[sku] = Sku(sku, category, price, qty)
+    return list(merged.values())
 
 
 def _condition_failure(rule: Rule, subtotal: int, customer: dict, now: datetime) -> str | None:

@@ -1,0 +1,78 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "P (shirt, 1000) and Q (cap, 500) share G, so not both even on different units. P + ungrouped R on cap (100) = 1100 -> 1900.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "P",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 5000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        },
+        "exclusivity_group": "G"
+      },
+      {
+        "id": "Q",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 5000,
+          "match": {
+            "skus": [
+              "cap"
+            ]
+          }
+        },
+        "exclusivity_group": "G"
+      },
+      {
+        "id": "R",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 1000,
+          "match": {
+            "skus": [
+              "cap"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 1
+      },
+      {
+        "sku": "cap",
+        "category": "apparel",
+        "unit_price": 1000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 1900,
+    "applied": [
+      "P",
+      "R"
+    ],
+    "rejected": {
+      "Q": "exclusive_with:P"
+    }
+  }
+}

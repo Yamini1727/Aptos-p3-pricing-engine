@@ -1,0 +1,67 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Greedy takes F (prio 1): 100 off each mug -> 800. X: buy 1 mug get 1 free saves 500 -> 500.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "F",
+        "priority": 1,
+        "benefit": {
+          "type": "fixed_off",
+          "amount": 100,
+          "match": {
+            "skus": [
+              "mug"
+            ]
+          }
+        }
+      },
+      {
+        "id": "X",
+        "priority": 0,
+        "benefit": {
+          "type": "buy_x_get_y",
+          "buy": {
+            "match": {
+              "skus": [
+                "mug"
+              ]
+            },
+            "qty": 1
+          },
+          "get": {
+            "match": {
+              "skus": [
+                "mug"
+              ]
+            },
+            "qty": 1
+          }
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "mug",
+        "category": "home",
+        "unit_price": 500,
+        "qty": 2
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 500,
+    "applied": [
+      "X"
+    ],
+    "rejected": {
+      "F": "worse_total"
+    }
+  },
+  "greedy_total": 800
+}

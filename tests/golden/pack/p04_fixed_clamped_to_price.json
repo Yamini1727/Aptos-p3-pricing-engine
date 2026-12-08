@@ -1,0 +1,41 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "3000 off a 99 pen saves only 99 -> 0.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "F",
+        "priority": 0,
+        "benefit": {
+          "type": "fixed_off",
+          "amount": 3000,
+          "match": {
+            "skus": [
+              "pen"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "pen",
+        "category": "office",
+        "unit_price": 99,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 0,
+    "applied": [
+      "F"
+    ],
+    "rejected": {}
+  }
+}

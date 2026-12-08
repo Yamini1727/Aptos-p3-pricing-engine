@@ -1,0 +1,41 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "15% of 99 = 14.85 -> 15 saved -> 84.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "H",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 1500,
+          "match": {
+            "skus": [
+              "pen"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "pen",
+        "category": "office",
+        "unit_price": 99,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 84,
+    "applied": [
+      "H"
+    ],
+    "rejected": {}
+  }
+}

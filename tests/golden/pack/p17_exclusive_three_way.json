@@ -1,0 +1,73 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Group G on jeans 3000: A 300, B 750, C 600 -> only B -> 2250.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "A",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 1000,
+          "match": {
+            "skus": [
+              "jeans"
+            ]
+          }
+        },
+        "exclusivity_group": "G"
+      },
+      {
+        "id": "B",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 2500,
+          "match": {
+            "skus": [
+              "jeans"
+            ]
+          }
+        },
+        "exclusivity_group": "G"
+      },
+      {
+        "id": "C",
+        "priority": 0,
+        "benefit": {
+          "type": "fixed_off",
+          "amount": 600,
+          "match": {
+            "skus": [
+              "jeans"
+            ]
+          }
+        },
+        "exclusivity_group": "G"
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "jeans",
+        "category": "apparel",
+        "unit_price": 3000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 2250,
+    "applied": [
+      "B"
+    ],
+    "rejected": {
+      "A": "exclusive_with:B",
+      "C": "exclusive_with:B"
+    }
+  }
+}

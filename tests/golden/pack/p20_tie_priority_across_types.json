@@ -1,0 +1,66 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "X (buy 1 get 1) and Y (50%) both save 2000 -> tie at 2000; Y has priority 3 > 0, so Y.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "X",
+        "priority": 0,
+        "benefit": {
+          "type": "buy_x_get_y",
+          "buy": {
+            "match": {
+              "skus": [
+                "shirt"
+              ]
+            },
+            "qty": 1
+          },
+          "get": {
+            "match": {
+              "skus": [
+                "shirt"
+              ]
+            },
+            "qty": 1
+          }
+        }
+      },
+      {
+        "id": "Y",
+        "priority": 3,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 5000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 2
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 2000,
+    "applied": [
+      "Y"
+    ],
+    "rejected": {
+      "X": "worse_total"
+    }
+  }
+}

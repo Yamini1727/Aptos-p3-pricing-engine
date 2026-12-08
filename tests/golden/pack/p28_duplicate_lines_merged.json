@@ -1,0 +1,63 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Two shirt lines merge to qty 2: buy 1 get 1 -> 2000 + cap 1000 = 3000.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "Z",
+        "priority": 0,
+        "benefit": {
+          "type": "buy_x_get_y",
+          "buy": {
+            "match": {
+              "skus": [
+                "shirt"
+              ]
+            },
+            "qty": 1
+          },
+          "get": {
+            "match": {
+              "skus": [
+                "shirt"
+              ]
+            },
+            "qty": 1
+          }
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 1
+      },
+      {
+        "sku": "cap",
+        "category": "apparel",
+        "unit_price": 1000,
+        "qty": 1
+      },
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 3000,
+    "applied": [
+      "Z"
+    ],
+    "rejected": {}
+  }
+}

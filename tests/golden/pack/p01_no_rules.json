@@ -1,0 +1,25 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "No rules: pay the subtotal 2 x 2000.",
+  "ruleset": {
+    "version": 1,
+    "rules": []
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 2
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 4000,
+    "applied": [],
+    "rejected": {}
+  }
+}

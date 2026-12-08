@@ -1,0 +1,44 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "W starts 9 Dec; now is 8 Dec -> 2000.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "W",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 1000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        },
+        "conditions": {
+          "active_from": "2026-12-09T00:00:00+05:30"
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 2000,
+    "applied": [],
+    "rejected": {
+      "W": "not_active"
+    }
+  }
+}

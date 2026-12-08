@@ -1,0 +1,67 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Threshold uses subtotal 5000 (before I's 900 off), so O applies: 5000 - 900 - 500 = 3600. O 500 split 3600:500 = 439.02/60.98 -> 439/61.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "I",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 2000,
+          "match": {
+            "skus": [
+              "lamp"
+            ]
+          }
+        }
+      },
+      {
+        "id": "O",
+        "priority": 0,
+        "benefit": {
+          "type": "order_fixed_off",
+          "amount": 500
+        },
+        "conditions": {
+          "min_subtotal": 5000
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "lamp",
+        "category": "home",
+        "unit_price": 4500,
+        "qty": 1
+      },
+      {
+        "sku": "mug",
+        "category": "home",
+        "unit_price": 500,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 3600,
+    "applied": [
+      "I",
+      "O"
+    ],
+    "rejected": {},
+    "line_discounts": [
+      1339,
+      61
+    ],
+    "line_paid": [
+      3161,
+      439
+    ]
+  }
+}

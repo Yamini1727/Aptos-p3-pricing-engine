@@ -1,0 +1,83 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Greedy: X (prio 1) buy 2 shirts get cap free = 1000 -> 4000. Z buy 1 shirt get 1 shirt free = 2000 -> 3000.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "X",
+        "priority": 1,
+        "benefit": {
+          "type": "buy_x_get_y",
+          "buy": {
+            "match": {
+              "skus": [
+                "shirt"
+              ]
+            },
+            "qty": 2
+          },
+          "get": {
+            "match": {
+              "skus": [
+                "cap"
+              ]
+            },
+            "qty": 1
+          }
+        }
+      },
+      {
+        "id": "Z",
+        "priority": 0,
+        "benefit": {
+          "type": "buy_x_get_y",
+          "buy": {
+            "match": {
+              "skus": [
+                "shirt"
+              ]
+            },
+            "qty": 1
+          },
+          "get": {
+            "match": {
+              "skus": [
+                "shirt"
+              ]
+            },
+            "qty": 1
+          }
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 2
+      },
+      {
+        "sku": "cap",
+        "category": "apparel",
+        "unit_price": 1000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 3000,
+    "applied": [
+      "Z"
+    ],
+    "rejected": {
+      "X": "worse_total"
+    }
+  },
+  "greedy_total": 4000
+}

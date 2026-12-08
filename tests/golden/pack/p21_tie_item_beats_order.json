@@ -1,0 +1,53 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Same group: I (100 off mug) or O (100 off order) both give 400; tie -> more item-level discount wins -> I.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "I",
+        "priority": 0,
+        "benefit": {
+          "type": "fixed_off",
+          "amount": 100,
+          "match": {
+            "skus": [
+              "mug"
+            ]
+          }
+        },
+        "exclusivity_group": "G"
+      },
+      {
+        "id": "O",
+        "priority": 0,
+        "benefit": {
+          "type": "order_fixed_off",
+          "amount": 100
+        },
+        "exclusivity_group": "G"
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "mug",
+        "category": "home",
+        "unit_price": 500,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 400,
+    "applied": [
+      "I"
+    ],
+    "rejected": {
+      "O": "exclusive_with:I"
+    }
+  }
+}

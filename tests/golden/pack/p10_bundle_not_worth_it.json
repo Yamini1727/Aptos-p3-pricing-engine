@@ -1,0 +1,60 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Bundle price 1500 > mug+plate 1300, so it can never save -> 1300.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "B",
+        "priority": 0,
+        "benefit": {
+          "type": "bundle_price",
+          "items": [
+            {
+              "match": {
+                "skus": [
+                  "mug"
+                ]
+              },
+              "qty": 1
+            },
+            {
+              "match": {
+                "skus": [
+                  "plate"
+                ]
+              },
+              "qty": 1
+            }
+          ],
+          "price": 1500
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "mug",
+        "category": "home",
+        "unit_price": 500,
+        "qty": 1
+      },
+      {
+        "sku": "plate",
+        "category": "home",
+        "unit_price": 800,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 1300,
+    "applied": [],
+    "rejected": {
+      "B": "no_matching_units"
+    }
+  }
+}

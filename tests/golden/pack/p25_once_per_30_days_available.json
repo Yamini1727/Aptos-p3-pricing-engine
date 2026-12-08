@@ -1,0 +1,61 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "L not used yet: 30% = 600 beats M 200 -> 1400.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "L",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 3000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        },
+        "conditions": {
+          "once_per_30_days": true
+        }
+      },
+      {
+        "id": "M",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 1000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {
+    "used_offers": []
+  },
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 1400,
+    "applied": [
+      "L"
+    ],
+    "rejected": {
+      "M": "worse_total"
+    }
+  }
+}

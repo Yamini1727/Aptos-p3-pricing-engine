@@ -1,0 +1,41 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "50% of 99 = 49.5 -> rounds half up to 50 saved -> 49.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "H",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 5000,
+          "match": {
+            "skus": [
+              "pen"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "pen",
+        "category": "office",
+        "unit_price": 99,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 49,
+    "applied": [
+      "H"
+    ],
+    "rejected": {}
+  }
+}

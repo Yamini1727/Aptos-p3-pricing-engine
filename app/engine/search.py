@@ -9,8 +9,8 @@
    Bound: saving so far + for each remaining unit the most it could still save
    using only the patterns this branch may still add; prune if it can't win.
 4. Exclusivity is branched lazily: solve ignoring it; if the answer uses two
-   rules of a group, branch on that group only ("just rule r" for each member,
-   or "none of them") and solve again. Groups that don't conflict cost nothing.
+   rules of a group, branch on that group only (one child per member r: "only r
+   is allowed from it") and solve again. Groups that don't conflict cost nothing.
 Ties on total: lower net after item rules wins (more item discount); then the
 rule given to each unit in cart order (higher priority, then lower id); then the
 order rule. The net key is what makes dropping dominated patterns exact.
@@ -142,8 +142,8 @@ class Search:
             self.truncated = True
         return not self.truncated
 
-    def _branch(self, fixed: dict[str, str | None]) -> None:
-        """fixed: group -> the only rule id allowed from it (None = no rule of it)."""
+    def _branch(self, fixed: dict[str, str]) -> None:
+        """fixed: group -> the only rule id allowed from that group."""
         if not self._tick():
             return
         self._prepare(fixed)
@@ -155,8 +155,10 @@ class Search:
         if group is None:
             self.best = self.found  # optimal for this branch and valid
             return
-        for option in [*self.members[group], None]:
-            self._branch({**fixed, group: option.id if option else None})
+        # One child per member r: "only r allowed from this group". No "none" child is
+        # needed: a child allows r but doesn't force it, so it covers that case too.
+        for option in self.members[group]:
+            self._branch({**fixed, group: option.id})
             if self.truncated:
                 return
 
@@ -167,7 +169,7 @@ class Search:
         groups = sorted(r.group for r in used if r is not None and r.group is not None)
         return next((g for g, h in pairwise(groups) if g == h), None)
 
-    def _prepare(self, fixed: dict[str, str | None]) -> None:
+    def _prepare(self, fixed: dict[str, str]) -> None:
         def allowed(rule):
             return rule.group not in fixed or fixed[rule.group] == rule.id
 

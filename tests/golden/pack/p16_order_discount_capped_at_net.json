@@ -1,0 +1,42 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "5000 off a 1000 order saves 1000 -> 0, never negative.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "O",
+        "priority": 0,
+        "benefit": {
+          "type": "order_fixed_off",
+          "amount": 5000
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "mug",
+        "category": "home",
+        "unit_price": 500,
+        "qty": 2
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 0,
+    "applied": [
+      "O"
+    ],
+    "rejected": {},
+    "line_discounts": [
+      1000
+    ],
+    "line_paid": [
+      0
+    ]
+  }
+}

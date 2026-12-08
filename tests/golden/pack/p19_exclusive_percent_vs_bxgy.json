@@ -1,0 +1,68 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "G: P 30% on 2 shirts = 1200 vs Q buy 1 get 1 = 2000 -> Q -> 2000.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "P",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 3000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        },
+        "exclusivity_group": "G"
+      },
+      {
+        "id": "Q",
+        "priority": 0,
+        "benefit": {
+          "type": "buy_x_get_y",
+          "buy": {
+            "match": {
+              "skus": [
+                "shirt"
+              ]
+            },
+            "qty": 1
+          },
+          "get": {
+            "match": {
+              "skus": [
+                "shirt"
+              ]
+            },
+            "qty": 1
+          }
+        },
+        "exclusivity_group": "G"
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 2
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 2000,
+    "applied": [
+      "Q"
+    ],
+    "rejected": {
+      "P": "exclusive_with:Q"
+    }
+  }
+}

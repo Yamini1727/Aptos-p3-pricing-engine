@@ -1,0 +1,68 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Lamp+plate for 4000 saves 1300. Split 4500:800 = 1103.77/196.23 -> 1103/196 + 1 to lamp (larger remainder) = 1104/196.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "B",
+        "priority": 0,
+        "benefit": {
+          "type": "bundle_price",
+          "items": [
+            {
+              "match": {
+                "skus": [
+                  "lamp"
+                ]
+              },
+              "qty": 1
+            },
+            {
+              "match": {
+                "skus": [
+                  "plate"
+                ]
+              },
+              "qty": 1
+            }
+          ],
+          "price": 4000
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "lamp",
+        "category": "home",
+        "unit_price": 4500,
+        "qty": 1
+      },
+      {
+        "sku": "plate",
+        "category": "home",
+        "unit_price": 800,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 4000,
+    "applied": [
+      "B"
+    ],
+    "rejected": {},
+    "line_discounts": [
+      1104,
+      196
+    ],
+    "line_paid": [
+      3396,
+      604
+    ]
+  }
+}

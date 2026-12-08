@@ -1,0 +1,84 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Greedy takes A (prio 1) first: 10% of shirt+jeans = 500 -> 4500. Bundle B saves 5000-3500 = 1500 -> 3500. Bundle split 1500 over 2000:3000 = 600/900.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "A",
+        "priority": 1,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 1000,
+          "match": {
+            "categories": [
+              "apparel"
+            ]
+          }
+        }
+      },
+      {
+        "id": "B",
+        "priority": 0,
+        "benefit": {
+          "type": "bundle_price",
+          "items": [
+            {
+              "match": {
+                "skus": [
+                  "shirt"
+                ]
+              },
+              "qty": 1
+            },
+            {
+              "match": {
+                "skus": [
+                  "jeans"
+                ]
+              },
+              "qty": 1
+            }
+          ],
+          "price": 3500
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 1
+      },
+      {
+        "sku": "jeans",
+        "category": "apparel",
+        "unit_price": 3000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 3500,
+    "applied": [
+      "B"
+    ],
+    "rejected": {
+      "A": "worse_total"
+    },
+    "line_discounts": [
+      600,
+      900
+    ],
+    "line_paid": [
+      1400,
+      2100
+    ]
+  },
+  "greedy_total": 4500
+}

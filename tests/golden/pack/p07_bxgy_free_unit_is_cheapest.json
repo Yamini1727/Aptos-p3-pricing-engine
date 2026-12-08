@@ -1,0 +1,57 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Buy 1 get 1 on apparel: the cap (1000) is free, never the jeans -> 3000.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "X",
+        "priority": 0,
+        "benefit": {
+          "type": "buy_x_get_y",
+          "buy": {
+            "match": {
+              "categories": [
+                "apparel"
+              ]
+            },
+            "qty": 1
+          },
+          "get": {
+            "match": {
+              "categories": [
+                "apparel"
+              ]
+            },
+            "qty": 1
+          }
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "jeans",
+        "category": "apparel",
+        "unit_price": 3000,
+        "qty": 1
+      },
+      {
+        "sku": "cap",
+        "category": "apparel",
+        "unit_price": 1000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 3000,
+    "applied": [
+      "X"
+    ],
+    "rejected": {}
+  }
+}

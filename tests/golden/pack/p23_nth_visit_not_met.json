@@ -1,0 +1,46 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "0 visits so far, this is the 1st, rule wants the 3rd -> 2000.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "V",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 2000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        },
+        "conditions": {
+          "nth_visit_in_month": 3
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {
+    "visits_this_month": 0
+  },
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 2000,
+    "applied": [],
+    "rejected": {
+      "V": "visit_condition_not_met"
+    }
+  }
+}

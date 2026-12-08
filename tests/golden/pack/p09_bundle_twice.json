@@ -1,0 +1,60 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "2 lamps + 2 plates: bundle twice, 2 x 1300 saved -> 10600 - 2600 = 8000.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "B",
+        "priority": 0,
+        "benefit": {
+          "type": "bundle_price",
+          "items": [
+            {
+              "match": {
+                "skus": [
+                  "lamp"
+                ]
+              },
+              "qty": 1
+            },
+            {
+              "match": {
+                "skus": [
+                  "plate"
+                ]
+              },
+              "qty": 1
+            }
+          ],
+          "price": 4000
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "lamp",
+        "category": "home",
+        "unit_price": 4500,
+        "qty": 2
+      },
+      {
+        "sku": "plate",
+        "category": "home",
+        "unit_price": 800,
+        "qty": 2
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 8000,
+    "applied": [
+      "B"
+    ],
+    "rejected": {}
+  }
+}
