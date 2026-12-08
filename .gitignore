@@ -1,0 +1,14 @@
+# local only
+*.pdf
+.env
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+.ruff_cache/
+
+# os
+.DS_Store

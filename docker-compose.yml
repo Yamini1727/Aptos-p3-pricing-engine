@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: pricing
+      POSTGRES_PASSWORD: pricing
+      POSTGRES_DB: pricing
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pricing -d pricing"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api1:
+    build: .
+    environment:
+      REPLICA_NAME: api1
+      DATABASE_URL: postgresql://pricing:pricing@postgres:5432/pricing
+    ports:
+      - "8001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api2:
+    build: .
+    environment:
+      REPLICA_NAME: api2
+      DATABASE_URL: postgresql://pricing:pricing@postgres:5432/pricing
+    ports:
+      - "8002:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
