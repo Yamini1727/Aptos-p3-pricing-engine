@@ -20,6 +20,7 @@ services:
     environment:
       REPLICA_NAME: api1
       DATABASE_URL: postgresql://pricing:pricing@postgres:5432/pricing
+      CUSTOMER_TIMEOUT_MS: "20"
     ports:
       - "8001:8000"
     depends_on:
@@ -31,6 +32,7 @@ services:
     environment:
       REPLICA_NAME: api2
       DATABASE_URL: postgresql://pricing:pricing@postgres:5432/pricing
+      CUSTOMER_TIMEOUT_MS: "20"
     ports:
       - "8002:8000"
     depends_on:

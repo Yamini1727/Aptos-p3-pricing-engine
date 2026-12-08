@@ -9,11 +9,27 @@ curl localhost:8001/health
 curl localhost:8002/health
 ```
 
+## API (curl)
+```bash
+# store a rule set (validated), then publish it (atomic; other replica follows within ~1 s)
+curl -s -XPOST localhost:8001/rulesets -H 'content-type: application/json' -d '{"rules":[
+  {"id":"Y","benefit":{"type":"percent_off","bp":4000,"match":{"skus":["shirt"]}}}]}'
+curl -s -XPOST localhost:8001/rulesets/1/publish
+# quote (any replica), replay it, order it, confirm, return a line
+curl -s -XPOST localhost:8002/quotes -H 'content-type: application/json' -d '{"customer_id":"c1",
+  "cart":{"lines":[{"sku":"shirt","category":"apparel","unit_price":2000,"qty":2}]}}'
+curl -s localhost:8001/quotes/<quote_id>/replay
+curl -s -XPOST localhost:8001/orders -H 'content-type: application/json' -d '{"quote_id":"<quote_id>"}'
+curl -s -XPOST localhost:8001/orders/<order_id>/confirm      # or /cancel
+curl -s -XPOST localhost:8001/orders/<order_id>/returns -H 'content-type: application/json' -d '{"sku":"shirt","qty":1}'
+```
+Other endpoints: `GET /health`, `GET /rulesets/active`, `GET /quotes/{id}`, `GET /orders/{id}`.
+
 ## Local dev and tests
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/pytest                                   # all tests (~6 s)
+.venv/bin/pytest                                   # all tests (~13 s; integration tests need the stack up)
 HYPOTHESIS_PROFILE=thorough .venv/bin/pytest tests/property   # 20,000 random carts vs the oracle
 ```
 - `tests/golden/`: 40 hand-computed carts (8 where a greedy pricer is wrong), each with a one-line "why".
