@@ -11,19 +11,26 @@
 4. Exclusivity is branched lazily: solve ignoring it; if the answer uses two
    rules of a group, branch on that group only (one child per member r: "only r
    is allowed from it") and solve again. Groups that don't conflict cost nothing.
-Ties on total: lower net after item rules wins (more item discount); then the
-rule given to each unit in cart order (higher priority, then lower id); then the
-order rule. The net key is what makes dropping dominated patterns exact.
+Ties on total: lower net after item rules wins (more item discount); then more
+discount from the main (non-stackable) rules; then the rule given to each unit in
+cart order (higher priority, then lower id); then the order rule. The net key is
+what makes dropping dominated patterns exact; the main-discount key is what makes
+"each unit takes its biggest main discount" exact when stackables absorb the rest.
+Stackable rules: after its one non-stackable rule, each unit also gets every
+matching stackable rule, applied in turn on the price left. Leaves compute this
+exactly; the bound subtracts the most stackables could save (they save less on a
+lower price, so that is admissible); dominance is skipped for SKUs with stackables.
 """
 
 from dataclasses import dataclass
-from itertools import combinations_with_replacement, pairwise, product, takewhile
+from itertools import combinations_with_replacement, pairwise, takewhile
 
 from app.engine.money import percent_of
 from app.engine.rules import NO_RULE_KEY, Rule
 from app.engine.spread import spread
 
 NODE_BUDGET = 200_000
+PATTERN_BUDGET = 50_000  # per multi-unit rule: ways to fill its slots that are looked at
 
 
 @dataclass(frozen=True)
@@ -41,6 +48,7 @@ class Pattern:
     saving: int
     sku_savings: tuple[int, ...]  # saving credited to each SKU's line
     size: int
+    unit_savings: tuple[tuple[int, ...], ...]  # per SKU: saving on each unit it takes
 
 
 @dataclass(frozen=True)
@@ -68,50 +76,74 @@ def order_discount(rule: Rule | None, net: int) -> int:
     return min(rule.amount, net)
 
 
-def _pattern_savings(rule: Rule, picks: tuple, skus: list[Sku]) -> list[int] | None:
-    per_sku = [0] * len(skus)
+def stack_savings(rules: tuple[Rule, ...], price: int) -> list[int]:
+    """Saving of each stackable rule, applied in turn on what is left of the price."""
+    savings = []
+    for rule in rules:
+        saving = unit_saving(rule, price)
+        savings.append(saving)
+        price -= saving
+    return savings
+
+
+def _unit_savings(rule: Rule, picks: tuple, skus: list[Sku]) -> list[tuple[int, int]] | None:
+    """(sku index, saving) for every unit one application takes; None if it can't apply."""
     if rule.kind == "buy_x_get_y":
         buy, get = picks
         if max(skus[i].price for i in get) > min(skus[i].price for i in buy):
             return None  # the free unit must be the cheapest of the application
-        for i in get:
-            per_sku[i] += skus[i].price
-        return per_sku
+        return [(i, 0) for i in buy] + [(i, skus[i].price) for i in get]
     units = [i for pick in picks for i in pick]  # bundle_price
     saving = sum(skus[i].price for i in units) - rule.amount
     if saving <= 0:
         return None
-    for i, share in zip(units, spread(saving, [skus[i].price for i in units]), strict=True):
-        per_sku[i] += share
-    return per_sku
+    return list(zip(units, spread(saving, [skus[i].price for i in units]), strict=True))
 
 
-def build_patterns(rule: Rule, skus: list[Sku]) -> list[Pattern]:
-    """Every distinct way one application of a multi-unit rule can use the cart."""
-    options = []
-    for slot in rule.slots:
-        hits = [i for i, s in enumerate(skus) if slot.match.hits(s.sku, s.category)]
-        options.append(list(combinations_with_replacement(hits, slot.qty)))
-    best: dict[tuple[int, ...], Pattern] = {}
-    for picks in product(*options):
+def _picks(hits: list[list[int]], qtys: list[int], k: int = 0):
+    """Lazily: one multiset of SKU indexes per slot (so a huge rule can't blow up memory)."""
+    if k == len(qtys):
+        yield ()
+        return
+    for pick in combinations_with_replacement(hits[k], qtys[k]):
+        for rest in _picks(hits, qtys, k + 1):
+            yield (pick, *rest)
+
+
+def build_patterns(rule: Rule, skus: list[Sku], stacked: frozenset[int] = frozenset()) -> tuple[list[Pattern], bool]:
+    """Every distinct way one application of a multi-unit rule can use the cart, and whether
+    all were seen (False = PATTERN_BUDGET hit; the result is then flagged search_truncated).
+    stacked: SKUs with stackable rules; there, how the saving falls on each unit matters."""
+    hits = [[i for i, s in enumerate(skus) if slot.match.hits(s.sku, s.category)] for slot in rule.slots]
+    best: dict[tuple, Pattern] = {}
+    for n, picks in enumerate(_picks(hits, [slot.qty for slot in rule.slots])):
+        if n == PATTERN_BUDGET:
+            return list(best.values()), False
         used = [0] * len(skus)
         for pick in picks:
             for i in pick:
                 used[i] += 1
         if any(used[i] > s.qty for i, s in enumerate(skus)):
             continue
-        sku_savings = _pattern_savings(rule, picks, skus)
-        if sku_savings is None:
+        units = _unit_savings(rule, picks, skus)
+        if units is None:
             continue
-        consumption, saving = tuple(used), sum(sku_savings)
-        if consumption not in best or saving > best[consumption].saving:
-            best[consumption] = Pattern(rule, consumption, saving, tuple(sku_savings), sum(used))
-    return list(best.values())
+        per_unit = tuple(tuple(sorted((s for j, s in units if j == i), reverse=True)) for i in range(len(skus)))
+        per_sku = tuple(sum(u) for u in per_unit)
+        consumption, saving = tuple(used), sum(per_sku)
+        key = (consumption, per_unit) if stacked.intersection(i for i, n in enumerate(used) if n) else consumption
+        if key not in best or saving > best[key].saving:
+            best[key] = Pattern(rule, consumption, saving, per_sku, sum(used), per_unit)
+    return list(best.values()), True
 
 
 class Search:
-    def __init__(self, skus, per_unit, patterns, order_rules, node_budget=NODE_BUDGET):
+    def __init__(self, skus, per_unit, patterns, order_rules, stackables=(), node_budget=NODE_BUDGET):
         self.skus = skus
+        # per SKU: its stackable rules in order, and the most they can save on it (bound)
+        self.stack = [tuple(r for r in stackables if r.match.hits(s.sku, s.category)) for s in skus]
+        self.stack_bonus = sum(s.qty * sum(stack_savings(self.stack[i], s.price)) for i, s in enumerate(skus))
+        self._after_stack: dict[tuple[int, int], int] = {}
         self.subtotal = sum(s.price * s.qty for s in skus)
         self.start = tuple(s.qty for s in skus)
         self.all_per_unit = per_unit
@@ -128,7 +160,7 @@ class Search:
                 self.members.setdefault(rule.group, []).append(rule)
         # Start from "no discount": always valid, so a truncated search still has an answer.
         no_rules = tuple((0, None) for _ in skus)
-        tie = (self.subtotal, (NO_RULE_KEY,) * sum(self.start), NO_RULE_KEY)
+        tie = (self.subtotal, 0, (NO_RULE_KEY,) * sum(self.start), NO_RULE_KEY)
         self.best = Solution(self.subtotal, tie, (), no_rules, self.start, None, 0)
 
     def run(self) -> Solution:
@@ -188,7 +220,8 @@ class Search:
         for p in self.all_patterns:
             if allowed(p.rule):
                 fill = sum(n * f[0] for n, f in zip(p.consumption, self.fill, strict=True))
-                if p.saving >= fill:
+                stacked = any(n and self.stack[i] for i, n in enumerate(p.consumption))
+                if p.saving >= fill or stacked:
                     gains.append((p.saving - fill, p))
         gains.sort(key=lambda g: (-g[0], g[1].rule.key, g[1].consumption))
         self.patterns = [p for _, p in gains]
@@ -219,7 +252,7 @@ class Search:
     def _lower_bound(self, left: tuple[int, ...], saving: int, start: int) -> int:
         """Lowest total still reachable. Valid because the total never falls as net rises."""
         most = saving + sum(n * up for n, up in zip(left, self.upper[start], strict=True))
-        net = self.subtotal - min(most, self.subtotal)
+        net = max(0, self.subtotal - most - self.stack_bonus)
         return net - self._best_order(net)[0]
 
     def _target(self) -> Solution:
@@ -240,14 +273,31 @@ class Search:
                 continue
             self._dfs(i, rest, saving + p.saving, (*apps, p))
 
+    def _price_after_stack(self, i: int, price: int) -> int:
+        key = (i, price)
+        if key not in self._after_stack:
+            self._after_stack[key] = price - sum(stack_savings(self.stack[i], price))
+        return self._after_stack[key]
+
+    def _item_net(self, left: tuple[int, ...], saving: int, apps: tuple) -> int:
+        """Total of all units after their item rules (and stackables, if any)."""
+        if not self.stack_bonus:
+            return self.subtotal - saving - sum(n * f[0] for n, f in zip(left, self.fill, strict=True))
+        net = 0
+        for i, s in enumerate(self.skus):
+            net += sum(self._price_after_stack(i, s.price - u) for p in apps for u in p.unit_savings[i])
+            net += left[i] * self._price_after_stack(i, s.price - self.fill[i][0])
+        return net
+
     def _leaf(self, left: tuple[int, ...], saving: int, apps: tuple) -> None:
-        net = self.subtotal - saving - sum(n * f[0] for n, f in zip(left, self.fill, strict=True))
+        net = self._item_net(left, saving, apps)
         discount, rule = self._best_order(net)
         total = net - discount
         target = self._target()
         if (total, net) > (target.total, target.tie[0]):
             return
-        tie = (net, self._unit_keys(left, apps), rule.key if rule else NO_RULE_KEY)
+        main = saving + sum(n * f[0] for n, f in zip(left, self.fill, strict=True))
+        tie = (net, -main, self._unit_keys(left, apps), rule.key if rule else NO_RULE_KEY)
         if (total, tie) < (target.total, target.tie):
             self.found = Solution(total, tie, apps, tuple(self.fill), left, rule, discount)
 

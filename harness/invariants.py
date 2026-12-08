@@ -51,7 +51,8 @@ def quote_checks(conn, checks: Checks) -> None:
             and res["subtotal"] == sum(ln["amount"] for ln in lines)
         ):
             money.append(qid)
-        all_units = [u for a in applied for u in a["units"]]
+        stackable = {r.id for r in rulesets[q["version"]].rules if r.stackable}
+        all_units = [u for a in applied if a["rule"] not in stackable for u in a["units"]]
         if len(all_units) != len(set(all_units)):
             units.append(qid)
         group_of = {r.id: r.group for r in rulesets[q["version"]].rules}
@@ -68,7 +69,7 @@ def quote_checks(conn, checks: Checks) -> None:
         if (again["total"], again["trace_hash"]) != (q["total"], q["trace_hash"]):
             replays.append(qid)
     checks.check("quote: money adds up", len(rows), money)
-    checks.check("quote: each unit used by at most one rule", len(rows), units)
+    checks.check("quote: each unit used by at most one main rule", len(rows), units)
     checks.check("quote: at most one rule per exclusivity group", len(rows), groups)
     checks.check("quote: trace hash matches trace", len(rows), hashes)
     checks.check("quote: one version per quote", len(rows), versions)

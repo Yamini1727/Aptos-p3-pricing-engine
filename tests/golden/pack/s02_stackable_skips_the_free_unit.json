@@ -1,0 +1,66 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Buy 1 get 1: one shirt free (nothing left for S), S takes 10% of the paid 2000 = 200 -> 1800.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "B",
+        "priority": 0,
+        "benefit": {
+          "type": "buy_x_get_y",
+          "buy": {
+            "match": {
+              "skus": [
+                "shirt"
+              ]
+            },
+            "qty": 1
+          },
+          "get": {
+            "match": {
+              "skus": [
+                "shirt"
+              ]
+            },
+            "qty": 1
+          }
+        }
+      },
+      {
+        "id": "S",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 1000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        },
+        "stackable": true
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 2
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 1800,
+    "applied": [
+      "B",
+      "S"
+    ],
+    "rejected": {}
+  }
+}

@@ -25,7 +25,7 @@ def main() -> None:
     rep, ver = steady["replays"], steady["versions"]
     rows = [
         ("L1", "All rule types, item-level use, exclusivity (unit tests)", *tests("unit")),
-        ("L1", "Correct on the 40-cart golden pack + explanation trace", *tests("golden")),
+        ("L1", "Correct on the golden pack (40 + 5 stackable carts) + explanation trace", *tests("golden")),
         ("L1", "Engine == brute-force oracle (Hypothesis); spread properties (L3)", *tests("property")),
         ("L2", "Worked examples f (replay) and g; 200 concurrent claims x5 runs", *tests("integration")),
         (
@@ -98,8 +98,8 @@ def main() -> None:
         "",
         "## Greedy regret",
         "",
-        f"{regret['carts']} generated carts ({regret['lines']} lines, {regret['rules']} rules; customer-gated rules "
-        "left out). Overcharge = greedy total - engine total.",
+        f"{regret['carts']} generated carts ({regret['lines']} lines, {regret['rules']} rules; customer-gated and "
+        "stackable rules left out). Overcharge = greedy total - engine total.",
         "",
         "| Greedy pricer | carts overcharged | avg overcharge | worst | cheaper than engine |",
         "|---|---|---|---|---|",

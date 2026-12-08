@@ -1,43 +1,43 @@
 [
   {
     "check": "quote: money adds up",
-    "checked": 25026,
+    "checked": 25030,
     "failures": 0,
     "examples": []
   },
   {
-    "check": "quote: each unit used by at most one rule",
-    "checked": 25026,
+    "check": "quote: each unit used by at most one main rule",
+    "checked": 25030,
     "failures": 0,
     "examples": []
   },
   {
     "check": "quote: at most one rule per exclusivity group",
-    "checked": 25026,
+    "checked": 25030,
     "failures": 0,
     "examples": []
   },
   {
     "check": "quote: trace hash matches trace",
-    "checked": 25026,
+    "checked": 25030,
     "failures": 0,
     "examples": []
   },
   {
     "check": "quote: one version per quote",
-    "checked": 25026,
+    "checked": 25030,
     "failures": 0,
     "examples": []
   },
   {
     "check": "quote: offline replay identical",
-    "checked": 25026,
+    "checked": 25030,
     "failures": 0,
     "examples": []
   },
   {
     "check": "quote: search never truncated",
-    "checked": 25026,
+    "checked": 25030,
     "failures": 0,
     "examples": []
   },
@@ -61,19 +61,19 @@
   },
   {
     "check": "offers: once per 30 days per customer",
-    "checked": 440,
+    "checked": 174,
     "failures": 0,
     "examples": []
   },
   {
     "check": "offers: every claim belongs to a live order",
-    "checked": 445,
+    "checked": 179,
     "failures": 0,
     "examples": []
   },
   {
     "check": "offers: confirmed offer has a redeemed claim",
-    "checked": 440,
+    "checked": 174,
     "failures": 0,
     "examples": []
   }

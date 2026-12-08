@@ -32,19 +32,21 @@ def api2(api1):
         yield client
 
 
+def publish_rules(api1: httpx.Client, api2: httpx.Client, rules: list[dict]) -> int:
+    """Store + publish a rule set, wait until every worker of BOTH replicas serves it; return its version."""
+    created = api1.post("/rulesets", json={"rules": rules})
+    assert created.status_code == 201, created.text
+    version = created.json()["version"]
+    assert api1.post(f"/rulesets/{version}/publish").status_code == 200
+    deadline = time.monotonic() + 5
+    while api2.get("/health").json()["active_version"] != version:
+        assert time.monotonic() < deadline, "api2 did not pick up the new version within 5 s"
+        time.sleep(0.1)
+    # /health answers from one worker; each replica runs 2, each polling every 1 s on its own.
+    time.sleep(1.1)
+    return version
+
+
 @pytest.fixture
 def publish(api1, api2):
-    """Store + publish a rule set, wait until BOTH replicas serve it; return its version."""
-
-    def _publish(rules: list[dict]) -> int:
-        created = api1.post("/rulesets", json={"rules": rules})
-        assert created.status_code == 201, created.text
-        version = created.json()["version"]
-        assert api1.post(f"/rulesets/{version}/publish").status_code == 200
-        deadline = time.monotonic() + 5
-        while api2.get("/health").json()["active_version"] != version:
-            assert time.monotonic() < deadline, "api2 did not pick up the new version within 5 s"
-            time.sleep(0.1)
-        return version
-
-    return _publish
+    return lambda rules: publish_rules(api1, api2, rules)

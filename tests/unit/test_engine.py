@@ -5,7 +5,7 @@ from datetime import datetime
 import pytest
 
 from app.engine import compile_ruleset, price
-from app.engine.pricing import CartError
+from app.engine.pricing import CartError, normalize_cart
 from app.engine.rules import RuleSetError
 
 NOW = datetime.fromisoformat("2026-12-08T12:00:00+05:30")
@@ -246,6 +246,9 @@ def test_node_budget_truncates_and_flags():
         [pct("A", 1000, {"skus": ["x"]}, conditions={"active_from": "2026-12-01T00:00:00"})],  # no tz
         [pct("A", 1000, {"skus": ["x"]}, conditions={"min_spend": 5})],  # unknown condition
         [pct("A", True, {"skus": ["x"]})],  # bool is not an int
+        [{"id": "A", "stackable": True, "benefit": {"type": "order_fixed_off", "amount": 5}}],  # only %/fixed
+        [pct("A", 1000, {"skus": ["x"]}, stackable=True, exclusivity_group="G")],  # stackable in a group
+        [pct("A", 1000, {"skus": ["x"]}, stackable="yes")],  # not a bool
     ],
 )
 def test_bad_rule_sets_are_rejected_at_compile(rules):
@@ -262,3 +265,33 @@ def test_duplicate_sku_lines_are_merged():
 def test_duplicate_sku_with_different_price_is_rejected():
     with pytest.raises(CartError):
         run([], [line(SHIRT, 1), line({**SHIRT, "unit_price": 1500}, 1)])
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        [{**SHIRT, "sku": f"s{i}", "qty": 1} for i in range(201)],  # too many lines
+        [line(SHIRT, 501)],  # too many units on one line
+        [{**SHIRT, "sku": f"s{i}", "qty": 100} for i in range(6)],  # too many units in the cart
+        [line({**SHIRT, "unit_price": 10**9 + 1}, 1)],  # price too big to store safely
+        [line({**SHIRT, "sku": "a\x00"}, 1)],  # NUL can't be stored
+        [line({**SHIRT, "category": ""}, 1)],  # empty category
+    ],
+)
+def test_cart_limits_are_enforced(lines):
+    with pytest.raises(CartError):
+        run([], lines)
+
+
+def test_normalized_cart_merges_lines_and_drops_extras():
+    cart = {"lines": [{**line(SHIRT, 1), "note": "x"}, line(CAP, 1), line(SHIRT, 2)], "extra": 1}
+    assert normalize_cart(cart) == {"lines": [line(SHIRT, 3), line(CAP, 1)]}
+
+
+def test_huge_multi_unit_rule_is_cut_off_and_flagged():
+    # buy 5 get 5 on a 30-SKU category: millions of ways to fill the slots -> pattern budget
+    items = [{"sku": f"s{i:02d}", "category": "c", "unit_price": 100 + i, "qty": 10} for i in range(30)]
+    rule = bxgy("X", {"categories": ["c"]}, 5, {"categories": ["c"]}, 5)
+    result = run([rule], items)
+    assert result["trace"]["search_truncated"] is True
+    assert sum(x["paid"] for x in result["lines"]) == result["total"]  # still a valid price

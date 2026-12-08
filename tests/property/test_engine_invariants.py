@@ -30,8 +30,9 @@ def test_money_adds_up_and_order_does_not_matter(rulesets):
         assert result["subtotal"] - result["total"] == sum(a["saving"] for a in result["trace"]["applied"])
         assert all(0 <= x["discount"] <= x["amount"] for x in lines)
         assert all(x["discount"] == x["item_discount"] + x["order_discount"] for x in lines)
-        units = [u for a in result["trace"]["applied"] for u in a["units"]]
-        assert len(units) == len(set(units)), "a unit was used by two rules"
+        stackable = {r.id for r in ruleset.rules if r.stackable}
+        units = [u for a in result["trace"]["applied"] if a["rule"] not in stackable for u in a["units"]]
+        assert len(units) == len(set(units)), "a unit was used by two non-stackable rules"
         rule_ids = [a["rule"] for a in result["trace"]["applied"]]
         assert len(rule_ids) == len(set(rule_ids))
         assert price(cart, reordered, {}, NOW)["trace_hash"] == result["trace_hash"]

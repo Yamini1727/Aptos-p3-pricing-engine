@@ -1,0 +1,98 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "P 60% + S 50%: shirt 2000-1200=800, S -400 -> 400, + cap 1000 = 1400. Bundle B (shirt+cap 2000, saves 1000 split 667/333) + S: shirt 1333, S 50% = 666.5 -> 667 -> 666, + cap 667 = 1333. B saves less main discount (1000 < 1200) yet wins, because S then has more left to work on.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "P",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 6000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        }
+      },
+      {
+        "id": "S",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 5000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        },
+        "stackable": true
+      },
+      {
+        "id": "B",
+        "priority": 0,
+        "benefit": {
+          "type": "bundle_price",
+          "price": 2000,
+          "items": [
+            {
+              "match": {
+                "skus": [
+                  "shirt"
+                ]
+              },
+              "qty": 1
+            },
+            {
+              "match": {
+                "skus": [
+                  "cap"
+                ]
+              },
+              "qty": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 1
+      },
+      {
+        "sku": "cap",
+        "category": "apparel",
+        "unit_price": 1000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 1333,
+    "applied": [
+      "B",
+      "S"
+    ],
+    "rejected": {
+      "P": "worse_total"
+    },
+    "line_discounts": [
+      1334,
+      333
+    ],
+    "line_paid": [
+      666,
+      667
+    ]
+  }
+}

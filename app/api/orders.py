@@ -53,12 +53,18 @@ def place_order(quote: dict, ruleset: CompiledRuleSet) -> dict:
     }
 
 
+def _must_exist(order_id: UUID) -> None:
+    if store.get_order(order_id) is None:
+        raise NotFound("no such order")
+
+
 def confirm(order_id: UUID) -> dict:
+    _must_exist(order_id)
     with store.pool.connection() as conn:
         with conn.transaction():
             order = store.confirm_order(conn, order_id)
             if order is None:
-                raise Conflict("order is not RESERVED (unknown, confirmed or cancelled)")
+                raise Conflict("order is not RESERVED (already confirmed or cancelled)")
             redeemed = store.redeem_claims(conn, order_id)
             if sorted(redeemed) == sorted(order["claimed"]):
                 return {
@@ -74,6 +80,7 @@ def confirm(order_id: UUID) -> dict:
 
 
 def cancel(order_id: UUID) -> dict:
+    _must_exist(order_id)
     with store.pool.connection() as conn, conn.transaction():
         if not store.cancel_order(conn, order_id):
             raise Conflict("only a RESERVED order can be cancelled")

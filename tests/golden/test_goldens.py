@@ -1,5 +1,5 @@
-"""The 40-cart golden pack (worked examples + hand-computed pack), checked three ways:
-engine == hand-computed expectation; oracle agrees (where it applies); greedy is wrong
+"""The golden pack (worked examples + hand-computed carts), checked three ways:
+engine == hand-computed expectation; the brute-force oracle agrees; greedy is wrong
 on the greedy-wrong carts."""
 
 import json
@@ -23,7 +23,7 @@ def run(case: dict) -> dict:
 
 
 def test_pack_size():
-    assert len(CASES) == 40
+    assert len(CASES) == 45  # 40 + 5 stackable
     assert len(GREEDY_WRONG) == 8
 
 
@@ -44,9 +44,8 @@ def test_golden(path):
 @pytest.mark.parametrize("path", CASES, ids=lambda p: p.stem)
 def test_golden_agrees_with_oracle(path):
     case = json.loads(path.read_text())
-    if case["customer"] or any(set(r.get("conditions", {})) - {"min_subtotal"} for r in case["ruleset"]["rules"]):
-        pytest.skip("oracle does not model customer or time conditions")
-    assert oracle(case["ruleset"], case["cart"])["total"] == case["expected"]["total"]
+    now = datetime.fromisoformat(case["now"])
+    assert oracle(case["ruleset"], case["cart"], case["customer"], now)["total"] == case["expected"]["total"]
 
 
 @pytest.mark.parametrize("path", GREEDY_WRONG, ids=lambda p: p.stem)

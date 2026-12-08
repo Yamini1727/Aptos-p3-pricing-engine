@@ -1,0 +1,54 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "S takes 10% of 2000 = 200 -> 1800; order rule O (300 off, subtotal 2000 >= 2000) -> 1500.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "S",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 1000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        },
+        "stackable": true
+      },
+      {
+        "id": "O",
+        "priority": 0,
+        "benefit": {
+          "type": "order_fixed_off",
+          "amount": 300
+        },
+        "conditions": {
+          "min_subtotal": 2000
+        }
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 1500,
+    "applied": [
+      "O",
+      "S"
+    ],
+    "rejected": {}
+  }
+}

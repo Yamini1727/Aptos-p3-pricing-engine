@@ -49,6 +49,7 @@ async def setup(client: httpx.AsyncClient, seed: int) -> tuple[int, int]:
         if live == [versions[0]] * 2:
             break
         await asyncio.sleep(0.1)
+    await asyncio.sleep(1.1)  # /health is one worker; let every worker's 1 s poll pick it up
     return versions[0], versions[1]
 
 

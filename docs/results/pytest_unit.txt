@@ -1,1 +1,1 @@
-28 passed in 0.02s
+50 passed in 0.11s

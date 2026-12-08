@@ -7,6 +7,7 @@ Shape (my assumptions, stated in the README):
   10% order-level (with a spend threshold), 5% customer-gated percent off.
 - Item rules target 1-5 SKUs; 1 in 10 targets a whole category.
 - 15% of rules sit in one of 25 exclusivity groups.
+- 3% are stackable 5% top-ups on a whole category (e.g. a loyalty bonus).
 """
 
 import random
@@ -39,6 +40,9 @@ def _match(rng: random.Random) -> dict:
 
 def random_rule(rng: random.Random, n: int) -> dict:
     rule = {"id": f"R{n:04d}", "priority": rng.randint(0, 3)}
+    if rng.random() < 0.03:
+        category = {"categories": [category_of(rng.randrange(N_CATEGORIES))]}
+        return {**rule, "stackable": True, "benefit": {"type": "percent_off", "bp": 500, "match": category}}
     if rng.random() < 0.15:
         rule["exclusivity_group"] = f"G{rng.randrange(25):02d}"
     roll = rng.random()

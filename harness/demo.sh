@@ -15,10 +15,11 @@ TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 money() { printf "%d.%02d" $(( $1 / 100 )) $(( $1 % 100 )); }
 post()  { curl -sf -XPOST "$1" -H 'content-type: application/json' -d "${2:-{\}}"; }
 title() { printf "\n\033[1m== %s\033[0m\n" "$1"; }
-publish() {  # $1 = JSON {"rules": [...]}; waits until api2 serves it too; prints the version
+publish() {  # $1 = JSON {"rules": [...]}; waits until every worker of both replicas serves it; prints the version
   local v; v=$(post "$A/rulesets" "$1" | jq .version)
   post "$A/rulesets/$v/publish" >/dev/null
   until [ "$(curl -sf "$B/health" | jq .active_version)" = "$v" ]; do sleep 0.1; done
+  sleep 1.1  # each replica has 2 workers polling every 1 s on their own; let all of them switch
   echo "$v"
 }
 M='def m: "\(. / 100 | floor).\(. % 100 | tostring | if length == 1 then "0" + . else . end)";'

@@ -1,21 +1,21 @@
 {
   "carts": 2000,
-  "rules": 474,
+  "rules": 459,
   "lines": 30,
   "priority": {
     "overcharged_carts_pct": 100.0,
-    "avg_overcharge": 35752,
-    "avg_overcharge_pct": 15.88,
-    "worst_overcharge": 69982,
-    "worst_overcharge_pct": 29.53,
+    "avg_overcharge": 25671,
+    "avg_overcharge_pct": 11.05,
+    "worst_overcharge": 55968,
+    "worst_overcharge_pct": 29.75,
     "cheaper_than_engine": 0
   },
   "best_first": {
-    "overcharged_carts_pct": 78.3,
-    "avg_overcharge": 4140,
-    "avg_overcharge_pct": 1.88,
-    "worst_overcharge": 32614,
-    "worst_overcharge_pct": 13.87,
+    "overcharged_carts_pct": 72.8,
+    "avg_overcharge": 2401,
+    "avg_overcharge_pct": 1.04,
+    "worst_overcharge": 17199,
+    "worst_overcharge_pct": 7.31,
     "cheaper_than_engine": 0
   }
 }

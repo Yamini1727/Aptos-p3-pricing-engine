@@ -1,0 +1,57 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "F (500 off, priority 1) first: 2000 -> 1500; then P 10% of 1500 = 150 -> 1350. (The other order would give 1300.)",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "F",
+        "priority": 1,
+        "stackable": true,
+        "benefit": {
+          "type": "fixed_off",
+          "amount": 500,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        }
+      },
+      {
+        "id": "P",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 1000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        },
+        "stackable": true
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 1350,
+    "applied": [
+      "F",
+      "P"
+    ],
+    "rejected": {}
+  }
+}

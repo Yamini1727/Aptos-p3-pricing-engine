@@ -1,13 +1,19 @@
 """HTTP API. Pricing endpoints are plain `def` so FastAPI runs them in its thread pool."""
 
 import logging
+import math
 import os
 import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, HTTPException, Response
+import psycopg
+from fastapi import FastAPI, HTTPException, Path, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from psycopg_pool import PoolTimeout
 from pydantic import BaseModel, Field
 
 from app.api import orders
@@ -15,8 +21,8 @@ from app.api.cache import RuleCache
 from app.api.simulation import simulate
 from app.db import store
 from app.engine import compile_ruleset, price
-from app.engine.pricing import CartError
-from app.engine.rules import RuleSetError
+from app.engine.pricing import MAX_UNITS, CartError, normalize_cart
+from app.engine.rules import MAX_RULES, MAX_TEXT, RuleSetError
 
 logging.basicConfig(level=logging.INFO)
 REPLICA = os.environ.get("REPLICA_NAME", "local")
@@ -35,19 +41,21 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Aptos P3 pricing engine", lifespan=lifespan)
 
+Text = Annotated[str, Field(min_length=1, max_length=MAX_TEXT, pattern=r"^[^\x00]+$")]
+Version = Annotated[int, Path(ge=1, le=2**31 - 1)]
+
 
 class RuleSetIn(BaseModel):
-    rules: list[dict]
+    rules: list[dict] = Field(max_length=MAX_RULES)
 
 
-class SimulationIn(BaseModel):
-    rules: list[dict]
+class SimulationIn(RuleSetIn):
     sample: int = Field(default=500, ge=1, le=5000)
 
 
 class QuoteIn(BaseModel):
     cart: dict
-    customer_id: str | None = None
+    customer_id: Text | None = None
 
 
 class OrderIn(BaseModel):
@@ -55,8 +63,37 @@ class OrderIn(BaseModel):
 
 
 class ReturnIn(BaseModel):
-    sku: str
-    qty: int = Field(ge=1)
+    sku: Text
+    qty: int = Field(ge=1, le=MAX_UNITS)
+
+
+@app.exception_handler(RequestValidationError)
+def invalid_request(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    """422 with where and what, but without echoing the input: it may hold NaN/Infinity,
+    which JSON can't encode (the default handler would then fail with a 500)."""
+    errors = [{"loc": [str(part) for part in e["loc"]], "msg": e["msg"]} for e in exc.errors()]
+    return JSONResponse({"detail": errors}, status_code=422)
+
+
+@app.exception_handler(psycopg.OperationalError)
+@app.exception_handler(PoolTimeout)
+def database_unavailable(_request: Request, _exc: Exception) -> JSONResponse:
+    return JSONResponse({"detail": "database unavailable, try again"}, status_code=503)
+
+
+def _storable(value, where: str = "body") -> None:
+    """Postgres can't store NUL characters or NaN/Infinity: refuse them with a clear 422."""
+    if isinstance(value, str) and "\x00" in value:
+        raise HTTPException(422, f"{where}: text may not contain the NUL character")
+    if isinstance(value, float) and not math.isfinite(value):
+        raise HTTPException(422, f"{where}: numbers must be finite")
+    if isinstance(value, dict):
+        for key, item in value.items():
+            _storable(key, where)
+            _storable(item, f"{where}.{key}")
+    elif isinstance(value, list):
+        for i, item in enumerate(value):
+            _storable(item, f"{where}[{i}]")
 
 
 def _http(exc: Exception) -> HTTPException:
@@ -79,6 +116,7 @@ def health() -> dict:
 
 @app.post("/rulesets", status_code=201)
 def create_ruleset(body: RuleSetIn) -> dict:
+    _storable(body.rules, "rules")
     try:
         compile_ruleset({"version": 1, "rules": body.rules})  # validate before storing
     except RuleSetError as exc:
@@ -87,7 +125,7 @@ def create_ruleset(body: RuleSetIn) -> dict:
 
 
 @app.post("/rulesets/{version}/publish")
-def publish(version: int) -> dict:
+def publish(version: Version) -> dict:
     if not store.publish(version):
         raise HTTPException(404, "no such rule-set version")
     cache.refresh()  # this replica switches now; the others within ~1 s (poll)
@@ -105,6 +143,7 @@ def active_ruleset() -> dict:
 @app.post("/simulations")
 def run_simulation(body: SimulationIn) -> dict:
     """Reprice the most recent quotes under a draft rule set vs the live one (nothing is stored)."""
+    _storable(body.rules, "rules")
     live = cache.current
     if live is None:
         raise HTTPException(503, "no rule set published yet")
@@ -127,12 +166,13 @@ def create_quote(body: QuoteIn, response: Response) -> dict:
     now = datetime.now(UTC)
     start = time.perf_counter()
     try:
-        result = price(body.cart, ruleset, customer, now)
+        cart = normalize_cart(body.cart)  # validated, one line per SKU: what is stored and replayed
+        result = price(cart, ruleset, customer, now)
     except CartError as exc:
         raise HTTPException(422, str(exc)) from None
     engine_ms = (time.perf_counter() - start) * 1000
     quote_id = uuid4()
-    store.insert_quote(quote_id, body.customer_id, body.cart, customer, now, result)
+    store.insert_quote(quote_id, body.customer_id, cart, customer, now, result)
     response.headers["Server-Timing"] = f"engine;dur={engine_ms:.2f}"
     return {"quote_id": str(quote_id), "replica": REPLICA, **result}
 
@@ -194,7 +234,7 @@ def get_order(order_id: UUID) -> dict:
 def confirm_order(order_id: UUID) -> dict:
     try:
         return orders.confirm(order_id)
-    except orders.Conflict as exc:
+    except (orders.Conflict, orders.NotFound) as exc:
         raise _http(exc) from None
 
 
@@ -202,7 +242,7 @@ def confirm_order(order_id: UUID) -> dict:
 def cancel_order(order_id: UUID) -> dict:
     try:
         return orders.cancel(order_id)
-    except orders.Conflict as exc:
+    except (orders.Conflict, orders.NotFound) as exc:
         raise _http(exc) from None
 
 

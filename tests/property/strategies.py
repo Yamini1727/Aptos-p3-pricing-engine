@@ -1,5 +1,7 @@
 """Hypothesis strategies: tiny carts and rule sets that the brute-force oracle can handle."""
 
+from datetime import datetime
+
 from hypothesis import strategies as st
 
 POOL = [("a", "x"), ("b", "x"), ("c", "y")]  # (sku, category): a and b share a category
@@ -40,16 +42,48 @@ def benefit_st(draw):
     return {"type": "order_fixed_off", "amount": draw(amount_st)}
 
 
+TIMES = ["2026-12-07T12:00:00+05:30", "2026-12-08T12:00:00+05:30", "2026-12-09T12:00:00+05:30"]
+now_st = st.sampled_from(TIMES[:2]).map(datetime.fromisoformat)
+customer_st = st.one_of(
+    st.just({}),  # no customer state (anonymous or lookup timed out)
+    st.builds(
+        lambda v, used: {"visits_this_month": v, "used_offers": used},
+        st.integers(0, 3),
+        st.lists(st.sampled_from(["R0", "R1", "R2", "R3"]), unique=True, max_size=2),
+    ),
+)
+
+
+@st.composite
+def conditions_st(draw):
+    cond = {}
+    if draw(st.integers(0, 3)) == 0:
+        cond["min_subtotal"] = draw(st.integers(0, 60))
+    if draw(st.integers(0, 4)) == 0:
+        cond["nth_visit_in_month"] = draw(st.integers(1, 3))
+    if draw(st.integers(0, 4)) == 0:
+        cond["once_per_30_days"] = True
+    if draw(st.integers(0, 4)) == 0:
+        cond["active_from"] = draw(st.sampled_from(TIMES))
+    if draw(st.integers(0, 4)) == 0:
+        cond["active_to"] = draw(st.sampled_from(TIMES[1:]))
+    return cond
+
+
 @st.composite
 def ruleset_st(draw):
     rules = []
     for n in range(draw(st.integers(1, 4))):
         rule = {"id": f"R{n}", "priority": draw(st.integers(0, 2)), "benefit": draw(benefit_st())}
         group = draw(st.sampled_from([None, None, "G", "H"]))
+        if rule["benefit"]["type"] in ("percent_off", "fixed_off") and draw(st.integers(0, 2)) == 0:
+            rule["stackable"] = True
+            group = None  # stackable rules can't be in a group
         if group:
             rule["exclusivity_group"] = group
-        if rule["benefit"]["type"].startswith("order_"):
-            rule["conditions"] = {"min_subtotal": draw(st.integers(0, 60))}
+        cond = draw(conditions_st())
+        if cond:
+            rule["conditions"] = cond
         rules.append(rule)
     return {"version": 1, "rules": rules}
 

@@ -1,0 +1,56 @@
+{
+  "source": "golden pack, constructed by hand",
+  "why": "Y 40% takes shirt 2000 to 1200; stackable S then takes 10% of 1200 = 120 -> 1080.",
+  "ruleset": {
+    "version": 1,
+    "rules": [
+      {
+        "id": "Y",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 4000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        }
+      },
+      {
+        "id": "S",
+        "priority": 0,
+        "benefit": {
+          "type": "percent_off",
+          "bp": 1000,
+          "match": {
+            "skus": [
+              "shirt"
+            ]
+          }
+        },
+        "stackable": true
+      }
+    ]
+  },
+  "cart": {
+    "lines": [
+      {
+        "sku": "shirt",
+        "category": "apparel",
+        "unit_price": 2000,
+        "qty": 1
+      }
+    ]
+  },
+  "customer": {},
+  "now": "2026-12-08T12:00:00+05:30",
+  "expected": {
+    "total": 1080,
+    "applied": [
+      "S",
+      "Y"
+    ],
+    "rejected": {}
+  }
+}

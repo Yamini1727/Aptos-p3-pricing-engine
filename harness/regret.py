@@ -4,8 +4,8 @@ Prices the same generated carts (500 rules, 30-line carts) with the engine and w
 two greedy pricers from tests/greedy.py (each rule grabs units, no backtracking):
 "priority" takes rules in priority order (a naive till system); "best_first" takes
 the rule that saves most on its own first (a much stronger heuristic).
-Customer-gated rules are left out, because the foil does not model customer
-conditions. Sanity check: greedy is never cheaper than the engine (the engine is
+Customer-gated and stackable rules are left out, because the foil models
+neither. Sanity check: greedy is never cheaper than the engine (the engine is
 optimal), otherwise one of them breaks a rule.
 
 Usage: python -m harness.regret [--carts 2000] [--out docs/results/regret.json]
@@ -36,7 +36,7 @@ def main() -> None:
     rng = random.Random(args.seed)
     doc = random_ruleset(rng, args.rules)
     gated = {"once_per_30_days", "nth_visit_in_month"}
-    doc["rules"] = [r for r in doc["rules"] if not gated & set(r.get("conditions", {}))]
+    doc["rules"] = [r for r in doc["rules"] if not gated & set(r.get("conditions", {})) and not r.get("stackable")]
     ruleset = compile_ruleset(doc)
 
     carts = [random_cart(rng, args.lines) for _ in range(args.carts)]
