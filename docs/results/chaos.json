@@ -11,25 +11,25 @@
   "over_1s": 5,
   "latency_ms": {
     "p50": 4.57,
-    "p95": 7.69,
-    "p99": 14.33,
-    "max": 2007.7
+    "p95": 7.67,
+    "p99": 13.53,
+    "max": 2010.62
   },
   "engine_ms": {
-    "p50": 1.07,
-    "p95": 2.57,
-    "max": 402.47
+    "p50": 1.06,
+    "p95": 2.53,
+    "max": 399.29
   },
   "client_send_lag_ms": {
-    "p99": 1.59
+    "p99": 1.75
   },
   "by_replica": {
     "api1": 4971,
     "api2": 7029
   },
   "versions": {
-    "old": 11,
-    "new": 12,
+    "old": 12,
+    "new": 13,
     "old_served": 12000,
     "new_served": 0,
     "old_served_after_publish_s": 0
@@ -42,7 +42,7 @@
     "checked": 200,
     "matched": 200,
     "versions": [
-      11
+      12
     ]
   },
   "events": [
@@ -51,7 +51,7 @@
       "event": "kill api1"
     },
     {
-      "t": 30.12,
+      "t": 30.11,
       "event": "start api1"
     }
   ],

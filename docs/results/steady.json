@@ -7,32 +7,32 @@
   "ok": 12000,
   "errors": {},
   "failovers": 0,
-  "over_50ms": 0,
+  "over_50ms": 1,
   "over_1s": 0,
   "latency_ms": {
-    "p50": 4.47,
-    "p95": 6.68,
-    "p99": 8.04,
-    "max": 44.79
+    "p50": 4.49,
+    "p95": 6.93,
+    "p99": 9.22,
+    "max": 55.74
   },
   "engine_ms": {
-    "p50": 1.09,
-    "p95": 1.88,
-    "max": 40.44
+    "p50": 1.06,
+    "p95": 1.84,
+    "max": 38.4
   },
   "client_send_lag_ms": {
-    "p99": 1.55
+    "p99": 1.98
   },
   "by_replica": {
     "api1": 6000,
     "api2": 6000
   },
   "versions": {
-    "old": 9,
-    "new": 10,
-    "old_served": 6117,
-    "new_served": 5883,
-    "old_served_after_publish_s": 0.61
+    "old": 10,
+    "new": 11,
+    "old_served": 6125,
+    "new_served": 5875,
+    "old_served_after_publish_s": 0.68
   },
   "orders": {
     "flows": 600,
@@ -42,15 +42,15 @@
     "checked": 200,
     "matched": 200,
     "versions": [
-      9,
-      10
+      10,
+      11
     ]
   },
   "events": [
     {
       "t": 30.01,
-      "event": "publish v10"
+      "event": "publish v11"
     }
   ],
-  "wall_s": 62.3
+  "wall_s": 62.6
 }

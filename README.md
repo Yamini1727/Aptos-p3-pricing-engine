@@ -20,7 +20,7 @@ harness/demo.sh                    # second terminal: worked examples a, d/e, f,
 ## Run the tests
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/pytest                                              # ~25 s; integration tests skip if the stack is down
+.venv/bin/pytest                                              # ~20 s; integration tests skip if the stack is down
 HYPOTHESIS_PROFILE=thorough .venv/bin/pytest tests/property   # 20,000 random carts: engine vs brute-force oracle
 ```
 | Folder | What it proves |
