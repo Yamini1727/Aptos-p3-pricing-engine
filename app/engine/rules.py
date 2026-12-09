@@ -121,7 +121,7 @@ def _slot(doc, where: str) -> Slot:
 def _time(value, name: str) -> datetime:
     try:
         parsed = datetime.fromisoformat(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         raise RuleSetError(f"{name} must be an ISO-8601 time") from None
     if parsed.tzinfo is None:
         raise RuleSetError(f"{name} needs a time zone")

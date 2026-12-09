@@ -71,7 +71,7 @@ def customer_context(customer_id: str, timeout_ms: int) -> dict:
                 {"c": customer_id},
             ).fetchone()
         return {"visits_this_month": row["visits"], "used_offers": list(row["used"])}
-    except psycopg.OperationalError, PoolTimeout:  # includes statement timeout
+    except (psycopg.OperationalError, PoolTimeout):  # includes statement timeout
         return {}
 
 

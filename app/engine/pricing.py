@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from app.engine.rules import MAX_MONEY, MAX_TEXT, MULTI_UNIT, NO_RULE_KEY, PER_UNIT, CompiledRuleSet, Rule, is_text
@@ -79,6 +80,108 @@ def trace_hash(trace: dict) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
+@dataclass
+class _Rules:
+    """The cart's candidate rules after conditions, sorted by how the search uses them."""
+
+    rejected: dict[str, str] = field(default_factory=dict)  # rule id -> reason
+    per_unit: list[Rule] = field(default_factory=list)
+    patterns: list = field(default_factory=list)  # multi-unit applications (search.Pattern)
+    orders: list[Rule] = field(default_factory=list)
+    stackables: list[Rule] = field(default_factory=list)
+    complete: bool = True  # False if a multi-unit rule hit the pattern budget
+
+
+def _sort_rules(candidates: list[Rule], skus: list[Sku], subtotal: int, customer: dict, now: datetime) -> _Rules:
+    out, multi = _Rules(), []
+    for rule in candidates:
+        reason = _condition_failure(rule, subtotal, customer, now)
+        if reason:
+            out.rejected[rule.id] = reason
+        elif rule.stackable:
+            out.stackables.append(rule)
+        elif rule.kind in PER_UNIT:
+            out.per_unit.append(rule)
+        elif rule.kind in MULTI_UNIT:
+            multi.append(rule)
+        else:
+            out.orders.append(rule)
+    stacked = frozenset(i for i, s in enumerate(skus) if any(r.match.hits(s.sku, s.category) for r in out.stackables))
+    for rule in multi:
+        found, all_found = build_patterns(rule, skus, stacked)
+        out.complete &= all_found
+        if found:
+            out.patterns.extend(found)
+        else:
+            out.rejected[rule.id] = "no_matching_units"
+    return out
+
+
+def _who_got_what(skus: list[Sku], best: Solution, stack: list[tuple[Rule, ...]]) -> tuple[dict, dict, list[int]]:
+    """Units and saving per applied rule, and the item discount on each line."""
+    units_by_rule: dict[str, list[str]] = {}
+    saving_by_rule: dict[str, int] = {}
+    item_discount = [0] * len(skus)
+
+    def credit(rule_id: str, saving: int) -> None:
+        saving_by_rule[rule_id] = saving_by_rule.get(rule_id, 0) + saving
+
+    for i, s in enumerate(skus):
+        for n, (rule, saving) in enumerate(_unit_rules(i, best), start=1):
+            unit = f"{s.sku}#{n}"
+            if rule:
+                units_by_rule.setdefault(rule.id, []).append(unit)
+            for extra, more in zip(stack[i], stack_savings(stack[i], s.price - saving), strict=True):
+                if more:
+                    units_by_rule.setdefault(extra.id, []).append(unit)
+                    credit(extra.id, more)
+                    item_discount[i] += more
+        fill_saving, fill_rule = best.fill[i]
+        if fill_rule and best.left[i]:
+            credit(fill_rule.id, fill_saving * best.left[i])
+            item_discount[i] += fill_saving * best.left[i]
+    for p in best.apps:
+        credit(p.rule.id, p.saving)
+        for i, share in enumerate(p.sku_savings):
+            item_discount[i] += share
+    if best.order_rule:
+        units_by_rule[best.order_rule.id] = []
+        credit(best.order_rule.id, best.order_discount)
+    return units_by_rule, saving_by_rule, item_discount
+
+
+def _explain_losers(candidates: list[Rule], applied: list[Rule], rejected: dict[str, str]) -> None:
+    """Every candidate rule that neither applied nor failed a condition: why not."""
+    winners = {r.id for r in applied}
+    group_winner = {r.group: r.id for r in applied if r.group is not None}
+    for rule in candidates:
+        if rule.id not in winners and rule.id not in rejected:
+            winner = group_winner.get(rule.group)
+            rejected[rule.id] = f"exclusive_with:{winner}" if winner else "worse_total"
+
+
+def _lines(skus: list[Sku], item_discount: list[int], order_discount: int) -> list[dict]:
+    """Per line: its item discount + its share of the order discount (exact-sum spread)."""
+    nets = [s.price * s.qty - item_discount[i] for i, s in enumerate(skus)]
+    order_shares = spread(order_discount, nets)
+    lines = []
+    for i, s in enumerate(skus):
+        amount, discount = s.price * s.qty, item_discount[i] + order_shares[i]
+        lines.append(
+            {
+                "sku": s.sku,
+                "qty": s.qty,
+                "unit_price": s.price,
+                "amount": amount,
+                "item_discount": item_discount[i],
+                "order_discount": order_shares[i],
+                "discount": discount,
+                "paid": amount - discount,
+            }
+        )
+    return lines
+
+
 def price(
     cart: dict,
     ruleset: CompiledRuleSet,
@@ -92,101 +195,26 @@ def price(
     skus = _read_cart(cart)
     subtotal = sum(s.price * s.qty for s in skus)
     candidates = ruleset.candidates([(s.sku, s.category) for s in skus])
+    rules = _sort_rules(candidates, skus, subtotal, customer, now)
 
-    rejected: dict[str, str] = {}
-    per_unit, multi, orders, stackables = [], [], [], []
-    for rule in candidates:
-        reason = _condition_failure(rule, subtotal, customer, now)
-        if reason:
-            rejected[rule.id] = reason
-        elif rule.stackable:
-            stackables.append(rule)
-        elif rule.kind in PER_UNIT:
-            per_unit.append(rule)
-        elif rule.kind in MULTI_UNIT:
-            multi.append(rule)
-        else:
-            orders.append(rule)
-    stacked = frozenset(i for i, s in enumerate(skus) if any(r.match.hits(s.sku, s.category) for r in stackables))
-    patterns, complete = [], True
-    for rule in multi:
-        found, all_found = build_patterns(rule, skus, stacked)
-        complete &= all_found
-        if found:
-            patterns.extend(found)
-        else:
-            rejected[rule.id] = "no_matching_units"
-
-    search = Search(skus, per_unit, patterns, orders, stackables, node_budget)
+    search = Search(skus, rules.per_unit, rules.patterns, rules.orders, rules.stackables, node_budget)
     best = search.run()
 
-    # who got what: units and savings per applied rule, item discount per line
-    units_by_rule: dict[str, list[str]] = {}
-    saving_by_rule: dict[str, int] = {}
-    item_discount = [0] * len(skus)
-    for i, s in enumerate(skus):
-        for n, (rule, saving) in enumerate(_unit_rules(i, best), start=1):
-            unit = f"{s.sku}#{n}"
-            if rule:
-                units_by_rule.setdefault(rule.id, []).append(unit)
-            for extra, more in zip(search.stack[i], stack_savings(search.stack[i], s.price - saving), strict=True):
-                if more:
-                    units_by_rule.setdefault(extra.id, []).append(unit)
-                    saving_by_rule[extra.id] = saving_by_rule.get(extra.id, 0) + more
-                    item_discount[i] += more
-        fill_saving, fill_rule = best.fill[i]
-        if fill_rule and best.left[i]:
-            saving_by_rule[fill_rule.id] = saving_by_rule.get(fill_rule.id, 0) + fill_saving * best.left[i]
-            item_discount[i] += fill_saving * best.left[i]
-    for p in best.apps:
-        saving_by_rule[p.rule.id] = saving_by_rule.get(p.rule.id, 0) + p.saving
-        for i, share in enumerate(p.sku_savings):
-            item_discount[i] += share
-    if best.order_rule:
-        units_by_rule[best.order_rule.id] = []
-        saving_by_rule[best.order_rule.id] = best.order_discount
-
-    applied_rules = sorted((r for r in candidates if r.id in saving_by_rule), key=lambda r: r.key)
-    applied_groups = {r.group: r.id for r in applied_rules if r.group is not None}
-    for rule in candidates:
-        if rule.id in saving_by_rule or rule.id in rejected:
-            continue
-        winner = applied_groups.get(rule.group)
-        rejected[rule.id] = f"exclusive_with:{winner}" if winner else "worse_total"
-
-    nets = [s.price * s.qty - item_discount[i] for i, s in enumerate(skus)]
-    order_shares = spread(best.order_discount, nets)
-    lines = []
-    for i, s in enumerate(skus):
-        amount = s.price * s.qty
-        discount = item_discount[i] + order_shares[i]
-        lines.append(
-            {
-                "sku": s.sku,
-                "qty": s.qty,
-                "unit_price": s.price,
-                "amount": amount,
-                "item_discount": item_discount[i],
-                "order_discount": order_shares[i],
-                "discount": discount,
-                "paid": amount - discount,
-            }
-        )
-
+    units_by_rule, saving_by_rule, item_discount = _who_got_what(skus, best, search.stack)
+    applied = sorted((r for r in candidates if r.id in saving_by_rule), key=lambda r: r.key)
+    _explain_losers(candidates, applied, rules.rejected)
     trace = {
-        "applied": [
-            {"rule": r.id, "units": units_by_rule[r.id], "saving": saving_by_rule[r.id]} for r in applied_rules
-        ],
-        "rejected": [{"rule": r.id, "reason": rejected[r.id]} for r in candidates if r.id in rejected],
+        "applied": [{"rule": r.id, "units": units_by_rule[r.id], "saving": saving_by_rule[r.id]} for r in applied],
+        "rejected": [{"rule": r.id, "reason": rules.rejected[r.id]} for r in candidates if r.id in rules.rejected],
         "version": ruleset.version,
     }
-    if search.truncated or not complete:
+    if search.truncated or not rules.complete:
         trace["search_truncated"] = True
     return {
         "version": ruleset.version,
         "subtotal": subtotal,
         "total": best.total,
-        "lines": lines,
+        "lines": _lines(skus, item_discount, best.order_discount),
         "trace": trace,
         "trace_hash": trace_hash(trace),
     }

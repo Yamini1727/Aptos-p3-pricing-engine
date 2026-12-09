@@ -10,7 +10,7 @@ exactly, and once-per-30-days offers stay safe when two replicas race.
 - Latest evidence run: [docs/results.md](docs/results.md) (every Definition-of-Done line PASS)
 
 ## Quick start
-Needs Docker (Compose v2). Python (tested with 3.14) only for tests and harness.
+Needs Docker (Compose v2). Python 3.12+ only for tests and harness (tests run on 3.12 and 3.14).
 ```bash
 docker compose up --build          # postgres:16 + api1 (:8001) + api2 (:8002)
 curl localhost:8001/health         # {"status":"ok","replica":"api1","active_version":null}
@@ -206,9 +206,18 @@ generator (`harness/catalog.py`), the load and chaos driver, the invariant check
   files in the same format into `tests/golden/pack/` (`ruleset`, `cart`, `customer`, `now`, `expected`).
 
 ## Known limits
-- **No load balancer.** The load client plays one: it fails over to the other replica on a connection error, and
-  for quotes (safe to repeat) also on a 2 s timeout. While api1 restarts, a handful of quotes take ~2 s (see
-  results).
+- **No load balancer, so a failover tail.** The load client plays the balancer: it fails over to the other replica on
+  a connection error, and for quotes (safe to repeat) also on a 2 s timeout. When api1 is killed, quotes already
+  sent to it over kept-alive connections get no answer and no reset, so they wait for that 2 s timeout before
+  failing over: 5–8 of 12,000 quotes in the chaos run take ~2 s (all answered, none lost). A real load balancer with
+  health checks would take api1 out at once.
+- **A small latency tail under steady load: 1 to 16 of 12,000 quotes (up to 0.13%) over 50 ms across runs, max
+  ~105 ms; p99 ~11 ms.**
+  About half of it exists without any publish (a 20 s A/B run: 3 of 4,000 without a publish, 6 of 4,000 with one).
+  The load generator, 4 API workers and Postgres share one laptop, and I haven't proven whether CPU scheduling or
+  Python garbage collection causes those pauses. A publish adds a few more: every worker compiles the new 500-rule
+  version in its poll thread, which shares Python's interpreter lock with requests. Next step: compile in a
+  separate process, and measure on separate machines.
 - **Every quote writes a row** (that's what makes replay possible), so if Postgres is down, quotes fail.
 - **"Nth visit"** is checked at quote time, not re-checked when the order is placed: two concurrent orders could both
   count as the 3rd visit.

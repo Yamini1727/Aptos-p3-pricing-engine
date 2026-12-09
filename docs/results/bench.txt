@@ -1,3 +1,3 @@
 rules=500 lines=30 carts=2000
-p50=0.63 ms  p95=1.91 ms  p99=3.91 ms  max=14.01 ms
+p50=0.65 ms  p95=1.96 ms  p99=3.98 ms  max=14.18 ms
 search_truncated=0
